@@ -23,6 +23,7 @@ import {
   LayersIcon,
   PlusIcon,
 } from "lucide-react";
+import { useState } from "react";
 
 import { isElectron } from "../../env";
 import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
@@ -47,6 +48,7 @@ import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import {
   classifyDashboardThreads,
   formatCompactDuration,
+  localCalendarDay,
   type DashboardAttentionItem,
   type DashboardAttentionKind,
   type DashboardRunningItem,
@@ -306,21 +308,31 @@ export function HomeDashboard() {
   const locale = useLocale();
   const navigate = useNavigate();
   const nowIso = useNowMinute();
-  const nowDate = new Date(nowIso);
-  const nowMs = nowDate.getTime();
+  const todayKey = localCalendarDay(nowIso);
+  // useUsage compares its window input by reference during render, so retain one object per day.
+  const [usageWindowState, setUsageWindowState] = useState(() => ({
+    dayKey: todayKey,
+    window: makeWindow(1, new Date(nowIso), "day"),
+  }));
+  if (usageWindowState.dayKey !== todayKey) {
+    setUsageWindowState({
+      dayKey: todayKey,
+      window: makeWindow(1, new Date(nowIso), "day"),
+    });
+  }
+  const usage = useUsage(usageWindowState.window);
   const projects = useProjects();
   const threads = useVisibleThreadShells();
   const delegatedUnderParent = useDelegatedUnderParent();
   const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
   const { environments } = useEnvironments();
-  const environmentById = new Map(
-    environments.map((environment) => [environment.environmentId, environment]),
-  );
   const handleNewThread = useNewThreadHandler();
   const { settleThread } = useThreadActions();
 
-  const todayWindow = makeWindow(1, nowDate, "day");
-  const usage = useUsage(todayWindow);
+  const nowMs = Date.parse(nowIso);
+  const environmentById = new Map(
+    environments.map((environment) => [environment.environmentId, environment]),
+  );
   const mergedUsage = usage.shown?.merged ?? usage.merged;
   const activeUsageProviders = providersWithUsage(mergedUsage.providers);
 
