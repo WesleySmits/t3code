@@ -19,6 +19,16 @@ import {
 import { primaryEnvironmentIdAtom } from "./primaryEnvironment";
 import { relayEnvironmentDiscovery } from "./relay";
 import { usePreparedConnection } from "./session";
+import {
+  DEMO_CONNECTED_ENVIRONMENT_IDS,
+  DEMO_ENVIRONMENTS,
+  DEMO_ENVIRONMENT_IDENTITIES,
+  DEMO_ENVIRONMENT_MACHINES,
+  DEMO_PRESENTATION_BY_ID,
+  DEMO_PRIMARY_ENVIRONMENT_ID,
+  IS_DASHBOARD_DEMO,
+  findDemoEnvironment,
+} from "../components/dashboard/dashboardDemoData";
 
 export interface EnvironmentPresentation extends BaseEnvironmentPresentation {
   readonly environmentId: EnvironmentId;
@@ -51,6 +61,15 @@ export function useEnvironments() {
     projectEnvironmentPresentation(environmentId, presentation),
   );
 
+  if (IS_DASHBOARD_DEMO) {
+    return {
+      isReady: true,
+      networkStatus,
+      environments: DEMO_ENVIRONMENTS,
+      presentationById: DEMO_PRESENTATION_BY_ID,
+    };
+  }
+
   return {
     isReady: catalog.isReady,
     networkStatus,
@@ -71,15 +90,19 @@ export function readEnvironmentProviders(environmentId: EnvironmentId) {
 }
 
 export function usePrimaryEnvironmentId(): EnvironmentId | null {
-  return useAtomValue(primaryEnvironmentIdAtom);
+  const id = useAtomValue(primaryEnvironmentIdAtom);
+  return IS_DASHBOARD_DEMO ? DEMO_PRIMARY_ENVIRONMENT_ID : id;
 }
 
 export function readPrimaryEnvironmentId(): EnvironmentId | null {
-  return appAtomRegistry.get(primaryEnvironmentIdAtom);
+  return IS_DASHBOARD_DEMO
+    ? DEMO_PRIMARY_ENVIRONMENT_ID
+    : appAtomRegistry.get(primaryEnvironmentIdAtom);
 }
 
 /** The environment's state now, for handlers that should not re-render on every change. */
 export function readEnvironment(environmentId: EnvironmentId): EnvironmentPresentation | null {
+  if (IS_DASHBOARD_DEMO) return findDemoEnvironment(environmentId);
   const presentation = appAtomRegistry
     .get(environmentPresentations.presentationsAtom)
     .get(environmentId);
@@ -90,6 +113,7 @@ export function useEnvironment(
   environmentId: EnvironmentId | null,
 ): EnvironmentPresentation | null {
   const { presentation } = useEnvironmentPresentation(environmentId);
+  if (IS_DASHBOARD_DEMO) return findDemoEnvironment(environmentId);
   return environmentId === null || presentation === null
     ? null
     : projectEnvironmentPresentation(environmentId, presentation);
@@ -121,21 +145,26 @@ export function useRetainedRelayEnvironments() {
 }
 
 export function useEnvironmentIdentities() {
-  return useAtomValue(environmentSummaries.identitiesAtom);
+  const identities = useAtomValue(environmentSummaries.identitiesAtom);
+  return IS_DASHBOARD_DEMO ? DEMO_ENVIRONMENT_IDENTITIES : identities;
 }
 
 export function usePullRequestsSupported() {
-  return useAtomValue(environmentSummaries.pullRequestsSupportedAtom);
+  const supported = useAtomValue(environmentSummaries.pullRequestsSupportedAtom);
+  return IS_DASHBOARD_DEMO ? true : supported;
 }
 
 export function useIssuesSupported() {
-  return useAtomValue(environmentSummaries.issuesSupportedAtom);
+  const supported = useAtomValue(environmentSummaries.issuesSupportedAtom);
+  return IS_DASHBOARD_DEMO ? true : supported;
 }
 
 export function useEnvironmentMachines() {
-  return useAtomValue(environmentSummaries.machineByIdAtom);
+  const machines = useAtomValue(environmentSummaries.machineByIdAtom);
+  return IS_DASHBOARD_DEMO ? DEMO_ENVIRONMENT_MACHINES : machines;
 }
 
 export function useConnectedEnvironmentIds() {
-  return useAtomValue(environmentSummaries.connectedEnvironmentIdsAtom);
+  const ids = useAtomValue(environmentSummaries.connectedEnvironmentIdsAtom);
+  return IS_DASHBOARD_DEMO ? DEMO_CONNECTED_ENVIRONMENT_IDS : ids;
 }

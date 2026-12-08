@@ -1,6 +1,8 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 
 import { ThreadRouteView } from "../components/ThreadRouteView";
+import { HomeDashboard } from "../components/dashboard/HomeDashboard";
+import { IS_DASHBOARD_DEMO } from "../components/dashboard/dashboardDemoData";
 import { GlobalVoiceInputIndicator } from "../components/chat/GlobalVoiceInputIndicator";
 import { isAppModalPage } from "../components/sidebar/mainAppLocation";
 import { SidebarInset } from "../components/ui/sidebar";
@@ -12,6 +14,15 @@ import { useShownThreadRouteTarget } from "../hooks/useShownThreadRouteTarget";
 function ChatRouteLayout() {
   // Render both routes here so draft promotion keeps the same ChatView mounted.
   const { shownTarget, modalOpen } = useShownThreadRouteTarget();
+  if (IS_DASHBOARD_DEMO) {
+    return (
+      <>
+        {modalOpen ? <SidebarInset className="h-dvh" /> : <HomeDashboard />}
+        {modalOpen ? <Outlet /> : null}
+        <GlobalVoiceInputIndicator hidden={modalOpen} />
+      </>
+    );
+  }
   return (
     <>
       {shownTarget?.kind === "server" && !modalOpen ? (

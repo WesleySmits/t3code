@@ -25,6 +25,7 @@ import { environmentPresentations } from "./presentation";
 import { serverEnvironment } from "./server";
 import { environmentSession, readEnvironmentScope, sessionHasScope } from "./session";
 import { m } from "../i18n/messages";
+import { DEMO_MERGED_USAGE, IS_DASHBOARD_DEMO } from "../components/dashboard/dashboardDemoData";
 
 export interface EnvironmentUsageStatus {
   readonly environmentId: EnvironmentId;
@@ -272,6 +273,18 @@ export function useUsage(
       : null;
   const fresh = { window: input, merged, environments: selectedEnvironments };
   const shown = isPending ? kept : fresh;
+
+  if (IS_DASHBOARD_DEMO) {
+    return {
+      merged: DEMO_MERGED_USAGE,
+      environments: [],
+      selectedEnvironments: [],
+      isPending: false,
+      shown: { window: input, merged: DEMO_MERGED_USAGE, environments: [] },
+      isPartial: false,
+      refresh: () => Promise.resolve(),
+    };
+  }
 
   return {
     merged,
