@@ -641,6 +641,7 @@ describe("resolveHighestQuotaWarning", () => {
     expect(warning).toEqual({
       driver: "codex",
       windowId: "5h",
+      windowKind: "session",
       label: "Codex",
       windowLabel: "5h",
       remainingPercent: 14,
@@ -1303,6 +1304,7 @@ describe("resolveQuotaBurnGuidance", () => {
         {
           driver: "codex",
           windowId: "primary",
+          windowKind: "session",
           label: "Codex",
           windowLabel: "5h",
           remainingPercent: 8,
@@ -1310,12 +1312,13 @@ describe("resolveQuotaBurnGuidance", () => {
         [codexConserve, codexCredit],
       ),
     ).toBe(false);
-    // Matching Codex weekly warning IS covered by its underlying member window ID ("secondary").
+    // Matching Codex weekly warning IS covered by its underlying member window ID ("secondary") + kind.
     expect(
       isQuotaWarningCoveredByVisibleCards(
         {
           driver: "codex",
           windowId: "secondary",
+          windowKind: "weekly",
           label: "Codex",
           windowLabel: "Weekly",
           remainingPercent: 15,
@@ -1329,11 +1332,34 @@ describe("resolveQuotaBurnGuidance", () => {
         {
           driver: "codex",
           windowId: "monthly_primary",
+          windowKind: "monthly",
           label: "Codex",
           windowLabel: "Monthly",
           remainingPercent: 5,
         },
         [codexConserve, codexCredit],
+      ),
+    ).toBe(false);
+    // Mixed-plan Codex: a monthly card with member ID "primary" at 8% must NOT suppress a 5h session "primary" warning at 8%.
+    expect(
+      isQuotaWarningCoveredByVisibleCards(
+        {
+          driver: "codex",
+          windowId: "primary",
+          windowKind: "session",
+          label: "Codex",
+          windowLabel: "5h",
+          remainingPercent: 8,
+        },
+        [
+          {
+            ...codexCredit,
+            windowKind: "monthly",
+            memberWindowIds: ["primary"],
+            remainingPercent: 8,
+            recommendation: "conserve",
+          },
+        ],
       ),
     ).toBe(false);
   });

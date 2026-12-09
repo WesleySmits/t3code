@@ -101,6 +101,7 @@ export interface DashboardSnapshot {
 export interface DashboardQuotaWarning {
   readonly driver: string;
   readonly windowId: string;
+  readonly windowKind: ServerProviderUsageWindow["kind"];
   readonly label: string;
   readonly windowLabel: string;
   readonly remainingPercent: number;
@@ -122,6 +123,7 @@ export interface DashboardQuotaBurnItem {
   readonly id: string;
   readonly driver: ServerProvider["driver"];
   readonly windowId: string;
+  readonly windowKind: ServerProviderUsageWindow["kind"];
   readonly memberWindowIds: readonly string[];
   readonly title: string;
   readonly windowLabel: string;
@@ -655,6 +657,7 @@ export function resolveHighestQuotaWarning(
           tightest = {
             driver: provider.driver,
             windowId: window.id,
+            windowKind: window.kind,
             label: provider.displayName ?? provider.driver,
             windowLabel: window.label,
             remainingPercent: remaining,
@@ -832,6 +835,7 @@ export function isQuotaWarningCoveredByVisibleCards(
   return visibleItems.some((item) => {
     if (item.driver !== warning.driver) return false;
     if (
+      item.windowKind === warning.windowKind &&
       item.memberWindowIds.includes(warning.windowId) &&
       item.remainingPercent <= warning.remainingPercent
     ) {
@@ -840,6 +844,7 @@ export function isQuotaWarningCoveredByVisibleCards(
     // BurnQuotaCard only renders sessionRemainingPercent when recommendation === "session_tight".
     if (
       item.recommendation === "session_tight" &&
+      warning.windowKind === "session" &&
       item.sessionRemainingPercent !== null &&
       item.sessionRemainingPercent <= warning.remainingPercent &&
       item.sessionMemberWindowIds.includes(warning.windowId)
@@ -960,6 +965,7 @@ export function resolveQuotaBurnGuidance(
         id: `${pool.driver}:${window.id}`,
         driver: pool.driver,
         windowId: window.id,
+        windowKind: window.kind,
         memberWindowIds: [...new Set(window.members.map((member) => member.window.id))],
         title: formatBurnItemTitle(pool.driver, window.label),
         windowLabel: window.label,
