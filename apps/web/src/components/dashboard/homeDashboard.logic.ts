@@ -101,7 +101,6 @@ export interface DashboardSnapshot {
 export interface DashboardQuotaWarning {
   readonly driver: string;
   readonly windowId: string;
-  readonly windowKind: ServerProviderUsageWindow["kind"];
   readonly label: string;
   readonly windowLabel: string;
   readonly remainingPercent: number;
@@ -123,7 +122,7 @@ export interface DashboardQuotaBurnItem {
   readonly id: string;
   readonly driver: ServerProvider["driver"];
   readonly windowId: string;
-  readonly windowKind: ServerProviderUsageWindow["kind"];
+  readonly memberWindowIds: readonly string[];
   readonly title: string;
   readonly windowLabel: string;
   readonly remainingPercent: number;
@@ -131,7 +130,7 @@ export interface DashboardQuotaBurnItem {
   readonly surplusPercent: number | null;
   readonly nextResetAtMs: number | null;
   readonly accountCount: number;
-  readonly sessionWindowId: string | null;
+  readonly sessionMemberWindowIds: readonly string[];
   readonly sessionRemainingPercent: number | null;
   readonly sessionResetAtMs: number | null;
   readonly resetCredits: DashboardResetCreditSummary | null;
@@ -656,7 +655,6 @@ export function resolveHighestQuotaWarning(
           tightest = {
             driver: provider.driver,
             windowId: window.id,
-            windowKind: window.kind,
             label: provider.displayName ?? provider.driver,
             windowLabel: window.label,
             remainingPercent: remaining,
@@ -807,12 +805,12 @@ function earliestUrgentExpiryMs(item: DashboardQuotaBurnItem, nowMs: number): nu
   return earliest;
 }
 
-function isBlockedByAccountSharedWeekly(
+function sharedWeeklyStatus(
   driver: ServerProvider["driver"],
   window: LimitPoolWindow,
-): boolean {
+): "ok" | "unconfirmed" | "exhausted" {
   if (driver !== "claudeAgent" || window.kind !== "weekly" || window.id === "seven_day") {
-    return false;
+    return "ok";
   }
   let sawSharedWeekly = false;
   for (const member of window.members) {
@@ -820,10 +818,10 @@ function isBlockedByAccountSharedWeekly(
     if (!shared) continue;
     sawSharedWeekly = true;
     if (remainingPercent(member.window) > 20 && remainingPercent(shared) > 20) {
-      return false;
+      return "ok";
     }
   }
-  return sawSharedWeekly;
+  return sawSharedWeekly ? "exhausted" : "unconfirmed";
 }
 
 export function isQuotaWarningCoveredByVisibleCards(
@@ -833,22 +831,20 @@ export function isQuotaWarningCoveredByVisibleCards(
   if (warning === null) return false;
   return visibleItems.some((item) => {
     if (item.driver !== warning.driver) return false;
-    const matchesMainWindow =
-      item.driver === "codex"
-        ? item.windowKind === warning.windowKind
-        : item.windowId === warning.windowId;
-    if (matchesMainWindow && item.remainingPercent <= warning.remainingPercent) {
+    if (
+      item.memberWindowIds.includes(warning.windowId) &&
+      item.remainingPercent <= warning.remainingPercent
+    ) {
       return true;
     }
     // BurnQuotaCard only renders sessionRemainingPercent when recommendation === "session_tight".
     if (
       item.recommendation === "session_tight" &&
       item.sessionRemainingPercent !== null &&
-      item.sessionRemainingPercent <= warning.remainingPercent
+      item.sessionRemainingPercent <= warning.remainingPercent &&
+      item.sessionMemberWindowIds.includes(warning.windowId)
     ) {
-      return item.driver === "codex"
-        ? warning.windowKind === "session"
-        : item.sessionWindowId === warning.windowId;
+      return true;
     }
     return false;
   });
@@ -935,13 +931,15 @@ export function resolveQuotaBurnGuidance(
         resetCredits.nextExpiresAtMs !== null &&
         resetCredits.nextExpiresAtMs - nowMs <= RESET_CREDIT_URGENT_MS;
 
-      const blockedBySharedWeekly = isBlockedByAccountSharedWeekly(pool.driver, window);
+      const sharedStatus = sharedWeeklyStatus(pool.driver, window);
 
       let recommendation: DashboardBurnRecommendation;
-      if (window.remainingPercent <= 20 || blockedBySharedWeekly) {
+      if (window.remainingPercent <= 20 || sharedStatus === "exhausted") {
         recommendation = "conserve";
       } else if (tightSession !== null) {
         recommendation = "session_tight";
+      } else if (sharedStatus === "unconfirmed") {
+        recommendation = window.pace === "ahead" ? "conserve" : "on_pace";
       } else if (urgentReset || (resetCredits !== null && resetCredits.availableCount >= 2)) {
         recommendation = "burn";
       } else if (window.pace === "under") {
@@ -962,7 +960,7 @@ export function resolveQuotaBurnGuidance(
         id: `${pool.driver}:${window.id}`,
         driver: pool.driver,
         windowId: window.id,
-        windowKind: window.kind,
+        memberWindowIds: [...new Set(window.members.map((member) => member.window.id))],
         title: formatBurnItemTitle(pool.driver, window.label),
         windowLabel: window.label,
         remainingPercent: window.remainingPercent,
@@ -970,7 +968,9 @@ export function resolveQuotaBurnGuidance(
         surplusPercent,
         nextResetAtMs: nextFutureResetAtMs(window, nowMs),
         accountCount: window.members.length,
-        sessionWindowId: matchingSession ? matchingSession.id : null,
+        sessionMemberWindowIds: matchingSession
+          ? [...new Set(matchingSession.members.map((member) => member.window.id))]
+          : [],
         sessionRemainingPercent: tightSession ? tightSession.remainingPercent : null,
         sessionResetAtMs: tightSession ? nextFutureResetAtMs(tightSession, nowMs) : null,
         resetCredits,

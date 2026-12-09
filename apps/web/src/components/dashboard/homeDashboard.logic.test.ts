@@ -641,7 +641,6 @@ describe("resolveHighestQuotaWarning", () => {
     expect(warning).toEqual({
       driver: "codex",
       windowId: "5h",
-      windowKind: "session",
       label: "Codex",
       windowLabel: "5h",
       remainingPercent: 14,
@@ -674,6 +673,14 @@ describe("resolveQuotaBurnGuidance", () => {
                 usageLimits: {
                   checkedAt: new Date(nowMs - 60_000).toISOString(),
                   windows: [
+                    {
+                      id: "seven_day",
+                      kind: "weekly",
+                      label: "Weekly",
+                      usedPercent: 45,
+                      resetsAt: isoAfterHours(84),
+                      windowDurationMins: weekMins,
+                    },
                     {
                       id: "seven_day_fable",
                       kind: "weekly",
@@ -773,6 +780,7 @@ describe("resolveQuotaBurnGuidance", () => {
     expect(guidance.items.map((item) => [item.title, item.recommendation])).toEqual([
       ["Claude · Fable", "burn"],
       ["Antigravity · Claude / GPT", "burn"],
+      ["Claude", "on_pace"],
       ["Claude · Opus", "on_pace"],
       ["Antigravity · Gemini", "session_tight"],
       ["Codex", "session_tight"],
@@ -1142,8 +1150,9 @@ describe("resolveQuotaBurnGuidance", () => {
                       id: "seven_day_opus",
                       kind: "weekly",
                       label: "Opus",
-                      usedPercent: 50,
-                      resetsAt: isoAfterHours(84),
+                      // Under pace on its own, but without seven_day shared confirmation it must not recommend burn/headroom.
+                      usedPercent: 20,
+                      resetsAt: isoAfterHours(24),
                       windowDurationMins: weekMins,
                     },
                   ],
@@ -1156,6 +1165,8 @@ describe("resolveQuotaBurnGuidance", () => {
     ]);
     const opusOnly = resolveQuotaBurnGuidance(noSharedWeekly, nowMs);
     expect(opusOnly.items).toHaveLength(1);
+    expect(opusOnly.items[0]?.recommendation).toBe("on_pace");
+    expect(opusOnly.topPick).toBeNull();
     expect(opusOnly.items[0]?.resetCredits).toBeNull();
     expect(opusOnly.items[0]?.sessionResetCredits?.availableCount).toBe(1);
   });
@@ -1257,6 +1268,14 @@ describe("resolveQuotaBurnGuidance", () => {
                       resetsAt: isoAfterHours(48),
                       windowDurationMins: weekMins,
                     },
+                    {
+                      id: "individual",
+                      kind: "monthly",
+                      label: "Credits",
+                      usedPercent: 95,
+                      resetsAt: isoAfterHours(240),
+                      windowDurationMins: 30 * 24 * 60,
+                    },
                   ],
                 },
               } as unknown as ServerProvider,
@@ -1272,35 +1291,51 @@ describe("resolveQuotaBurnGuidance", () => {
     );
 
     // Codex card is `conserve` (weekly 15%), so it does NOT render its tighter 5h session (8%).
-    const codexConserve = guidance.items.find((item) => item.driver === "codex")!;
+    const codexConserve = guidance.items.find(
+      (item) => item.driver === "codex" && item.memberWindowIds.includes("secondary"),
+    )!;
+    const codexCredit = guidance.items.find(
+      (item) => item.driver === "codex" && item.memberWindowIds.includes("individual"),
+    )!;
     expect(codexConserve.recommendation).toBe("conserve");
     expect(
       isQuotaWarningCoveredByVisibleCards(
         {
           driver: "codex",
           windowId: "primary",
-          windowKind: "session",
           label: "Codex",
           windowLabel: "5h",
           remainingPercent: 8,
         },
-        [codexConserve],
+        [codexConserve, codexCredit],
       ),
     ).toBe(false);
-    // Matching Codex weekly warning IS covered by the pooled Codex weekly card (by kind).
+    // Matching Codex weekly warning IS covered by its underlying member window ID ("secondary").
     expect(
       isQuotaWarningCoveredByVisibleCards(
         {
           driver: "codex",
           windowId: "secondary",
-          windowKind: "weekly",
           label: "Codex",
           windowLabel: "Weekly",
           remainingPercent: 15,
         },
-        [codexConserve],
+        [codexConserve, codexCredit],
       ),
     ).toBe(true);
+    // A separate monthly credit card (5%) must NOT suppress a tighter warning for a different monthly bucket.
+    expect(
+      isQuotaWarningCoveredByVisibleCards(
+        {
+          driver: "codex",
+          windowId: "monthly_primary",
+          label: "Codex",
+          windowLabel: "Monthly",
+          remainingPercent: 5,
+        },
+        [codexConserve, codexCredit],
+      ),
+    ).toBe(false);
   });
 });
 
