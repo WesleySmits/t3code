@@ -106,11 +106,31 @@ function RunningStageText({
   readonly environmentLabel: string | null;
 }) {
   const subagentCount = item.thread.runningSubagentCount ?? 0;
-  if (!item.isLive && environmentLabel) {
-    return (
+  if (!item.isLive) {
+    if (item.connectionLabel === "syncing" || item.connectionLabel === "connecting") {
+      return environmentLabel ? (
+        <T>
+          <Var>{environmentLabel}</Var> is syncing
+        </T>
+      ) : (
+        <T>Machine is syncing</T>
+      );
+    }
+    if (item.connectionLabel === "reconnecting") {
+      return environmentLabel ? (
+        <T>
+          <Var>{environmentLabel}</Var> is reconnecting
+        </T>
+      ) : (
+        <T>Machine is reconnecting</T>
+      );
+    }
+    return environmentLabel ? (
       <T>
         <Var>{environmentLabel}</Var> disconnected while active
       </T>
+    ) : (
+      <T>Machine disconnected while active</T>
     );
   }
   switch (item.stage) {

@@ -19,6 +19,7 @@ import type {
   ThreadPullRequestLink,
 } from "@t3tools/contracts";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
+import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
 import { remainingPercent } from "@t3tools/shared/usageLimits";
 
 import { isLatestRunSettled } from "../../session-logic";
@@ -84,7 +85,6 @@ export interface DashboardSnapshot {
   readonly unread: readonly DashboardAttentionItem[];
   readonly running: readonly DashboardRunningItem[];
   readonly staleRunning: readonly DashboardRunningItem[];
-  readonly runningSubagents: number;
 }
 
 export interface DashboardQuotaWarning {
@@ -131,8 +131,9 @@ export function extractDashboardPrSummary(
   pullRequests: ReadonlyArray<ThreadPullRequestLink> | undefined,
 ): DashboardPrSummary | null {
   if (!pullRequests || pullRequests.length === 0) return null;
+  const visible = visibleThreadPullRequests(pullRequests);
   // Prefer open or actively watched PRs over already merged/closed ones.
-  const openOrWatched = pullRequests.filter(
+  const openOrWatched = visible.filter(
     (link) => link.watch !== undefined || link.snapshot?.state === "open",
   );
   const candidate = openOrWatched.at(-1) ?? null;
@@ -202,6 +203,7 @@ export function extractDashboardPrSummary(
 
 function resolveRunningStage(
   thread: EnvironmentThreadShell,
+  activeDelegatedParentKeys?: ReadonlySet<string>,
 ): { readonly stage: DashboardRunningStage; readonly detail: string | null } | null {
   const status = thread.runtime?.status;
   if (status === "preparing" || status === "starting" || status === "queued") {
@@ -216,15 +218,18 @@ function resolveRunningStage(
     }
     return { stage: "working", detail: null };
   }
-  if (thread.remoteWorking) {
-    return { stage: "remote", detail: null };
-  }
   if (backgroundWorkHoldsCompletion(thread.pendingBackgroundTasks ?? [])) {
     if ((thread.runningSubagentCount ?? 0) > 0) {
       return { stage: "waiting_subagents", detail: null };
     }
     const firstDescription = compactText(thread.pendingBackgroundTasks?.[0]?.description, 80);
     return { stage: "waiting_background", detail: firstDescription };
+  }
+  if (thread.remoteWorking) {
+    const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
+    if (!activeDelegatedParentKeys?.has(key)) {
+      return { stage: "remote", detail: null };
+    }
   }
   return null;
 }
@@ -326,10 +331,9 @@ function resolveAttentionKind(
   return null;
 }
 
-function isBlockingUserDecision(thread: EnvironmentThreadShell, nowIso: string): boolean {
+function isBlockingUserDecision(thread: EnvironmentThreadShell): boolean {
   if (thread.hasPendingApprovals || thread.pendingSubagentRequest === "approval") return true;
   if (
-    !effectiveSnoozed(thread, { now: nowIso }) &&
     (thread.hasPendingUserInput || thread.pendingSubagentRequest === "user_input") &&
     thread.source?.pendingRuntimeRequest?.blocking !== false
   ) {
@@ -360,10 +364,26 @@ export function classifyDashboardThreads(input: {
   readonly nowIso: string;
   readonly lastDashboardVisitMs: number;
 }): DashboardSnapshot {
-  const visibleThreads = filterVisibleThreadListThreads(input.threads, {
+  // Keep parent rollups for triage (decisions/unread), but attribute active runs to executing shells.
+  const triageThreads = filterVisibleThreadListThreads(input.threads, {
     delegatedUnderParent: input.delegatedUnderParent,
     environmentId: input.environmentFilter,
   });
+  const runningThreads = filterVisibleThreadListThreads(input.threads, {
+    environmentId: input.environmentFilter,
+  });
+
+  const activeDelegatedParentKeys = new Set<string>();
+  for (const thread of input.threads) {
+    if (thread.archivedAt !== null || thread.delegatedFrom == null) continue;
+    if (isBlockingUserDecision(thread) || resolveRunningStage(thread) !== null) {
+      activeDelegatedParentKeys.add(
+        scopedThreadKey(
+          scopeThreadRef(thread.delegatedFrom.environmentId, thread.delegatedFrom.threadId),
+        ),
+      );
+    }
+  }
 
   const projectByKey = new Map<string, EnvironmentProject>();
   for (const project of input.projects) {
@@ -380,9 +400,8 @@ export function classifyDashboardThreads(input: {
     readonly checkoutKey: string | null;
   }> = [];
   const staleRunning: DashboardRunningItem[] = [];
-  let runningSubagents = 0;
 
-  for (const thread of visibleThreads) {
+  for (const thread of triageThreads) {
     const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
     const lastVisitedAt = resolveThreadLastVisitedAt(
       thread.lastVisitedAt,
@@ -410,10 +429,12 @@ export function classifyDashboardThreads(input: {
         decisions.push(item);
       }
     }
+  }
 
-    // Derive running state independently so non-blocking attention does not hide live work.
-    if (isBlockingUserDecision(thread, input.nowIso)) continue;
-    const runningInfo = resolveRunningStage(thread);
+  for (const thread of runningThreads) {
+    // Exclude runs blocked on a user decision (even when snoozed) from active work.
+    if (isBlockingUserDecision(thread)) continue;
+    const runningInfo = resolveRunningStage(thread, activeDelegatedParentKeys);
     if (runningInfo === null) continue;
 
     const connectionStatus = resolveThreadConnectionStatus(thread);
@@ -421,7 +442,6 @@ export function classifyDashboardThreads(input: {
     const startedAt = resolveThreadWorkingStartedAt(thread);
 
     if (connectionStatus === null && shellIsLive) {
-      runningSubagents += thread.runningSubagentCount ?? 0;
       rawLiveRunning.push({
         thread,
         stage: runningInfo.stage,
@@ -488,7 +508,6 @@ export function classifyDashboardThreads(input: {
     unread,
     running,
     staleRunning,
-    runningSubagents,
   };
 }
 

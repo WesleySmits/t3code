@@ -59,7 +59,9 @@ export function HomeDashboardFleetStrip({
   const gt = useGT();
   const locale = useLocale();
   const showPartialCoverage =
-    usageTotalEnvironments > 1 && usageReportingCount < usageTotalEnvironments;
+    usageReportingCount > 0 &&
+    usageTotalEnvironments > 1 &&
+    usageReportingCount < usageTotalEnvironments;
 
   return (
     <section className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-border/70 bg-card/60 px-3 py-2.5">
@@ -151,12 +153,18 @@ export function HomeDashboardFleetStrip({
         to="/usage"
         className="group inline-flex h-7 items-center gap-2 rounded-full border border-border/70 bg-secondary/70 px-3 text-xs tabular-nums text-foreground outline-hidden transition-colors hover:border-border hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
-        <span className="font-semibold">
-          {usageIsPending && usageCostUsd === null
-            ? "..."
-            : usageCostUsd === null
-              ? "-"
-              : formatUsd(usageCostUsd, locale)}
+        <span
+          className={
+            usageCostUsd === null && !usageIsPending ? "text-muted-foreground" : "font-semibold"
+          }
+        >
+          {usageIsPending && usageCostUsd === null ? (
+            "..."
+          ) : usageCostUsd === null ? (
+            <T>Usage unavailable</T>
+          ) : (
+            formatUsd(usageCostUsd, locale)
+          )}
         </span>
         {usageTotalTokens > 0 ? (
           <span className="text-muted-foreground">{formatTokens(usageTotalTokens, locale)}</span>

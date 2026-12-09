@@ -14,7 +14,7 @@ import type {
 import type { EnvironmentId } from "@t3tools/contracts";
 import { makeWindow } from "@t3tools/shared/usageFormat";
 import { useNavigate } from "@tanstack/react-router";
-import { msg, T, useGT, useLocale } from "gt-react";
+import { msg, T, Var, useGT, useLocale } from "gt-react";
 import { ChartNoAxesColumnIcon, PlusIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -137,8 +137,9 @@ export function HomeDashboard() {
   const [selectedEnvironmentId, setSelectedEnvironmentId] = useState<EnvironmentId | null>(null);
   const [lastDashboardVisitMs] = useState(readLastDashboardVisitMs);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- persists the local visit watermark when leaving the dashboard
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- persists the local visit watermark on mount and leave
   useEffect(() => {
+    writeLastDashboardVisitMs(Date.now());
     return () => {
       writeLastDashboardVisitMs(Date.now());
     };
@@ -212,14 +213,15 @@ export function HomeDashboard() {
   );
   const quotaWarning = resolveHighestQuotaWarning(providersByEnvironment, connectedEnvironmentIds);
 
-  // Only show usage when it matches today's calendar window (never yesterday's cached rollover).
-  const usageForToday =
-    usage.shown !== null && usage.shown.window === usageWindowState.window
-      ? usage.shown.merged
-      : null;
-  const usageReportingCount = usage.selectedEnvironments.filter(
-    (environment) => environment.summary !== null,
-  ).length;
+  // Only show usage when today's window has at least one reporting machine (never $0.00 on total failure).
+  const isTodayUsageWindow = usage.shown !== null && usage.shown.window === usageWindowState.window;
+  const usageReportingCount = isTodayUsageWindow
+    ? usage.shown.environments.filter((environment) => environment.summary !== null).length
+    : 0;
+  const usageTotalEnvironments = isTodayUsageWindow
+    ? usage.shown.environments.length
+    : usage.selectedEnvironments.length;
+  const usageForToday = isTodayUsageWindow && usageReportingCount > 0 ? usage.shown.merged : null;
 
   const showEnvironmentBadges = environments.length > 1 && activeFilter === null;
   const anyEnvironmentSyncing = environments.some(
@@ -251,11 +253,11 @@ export function HomeDashboard() {
     );
   };
 
+  const settleableUnread = snapshot.unread.filter((item) => canSettle(item.thread));
+
   const handleSettleAllUnread = () => {
-    for (const item of snapshot.unread) {
-      if (canSettle(item.thread)) {
-        handleSettle(item.thread);
-      }
+    for (const item of settleableUnread) {
+      handleSettle(item.thread);
     }
   };
 
@@ -322,7 +324,7 @@ export function HomeDashboard() {
             usageTotalTokens={usageForToday?.totalTokens ?? 0}
             usageIsPending={usage.isPending}
             usageReportingCount={usageReportingCount}
-            usageTotalEnvironments={usage.selectedEnvironments.length}
+            usageTotalEnvironments={usageTotalEnvironments}
             quotaWarning={quotaWarning}
           />
 
@@ -401,9 +403,18 @@ export function HomeDashboard() {
                         {snapshot.unread.length}
                       </Badge>
                     </div>
-                    <Button size="xs" variant="ghost-muted" onClick={handleSettleAllUnread}>
-                      <T>Settle all</T>
-                    </Button>
+                    {settleableUnread.length > 0 ? (
+                      <Button size="xs" variant="ghost-muted" onClick={handleSettleAllUnread}>
+                        {settleableUnread.length < snapshot.unread.length ? (
+                          <T>
+                            Settle <Var>{settleableUnread.length}</Var> of{" "}
+                            <Var>{snapshot.unread.length}</Var>
+                          </T>
+                        ) : (
+                          <T>Settle all</T>
+                        )}
+                      </Button>
+                    ) : null}
                   </div>
                   <div className="flex flex-col gap-2">
                     {snapshot.unread.map((item) => {
@@ -490,7 +501,7 @@ export function HomeDashboard() {
                 <section className="flex min-w-0 flex-col gap-2.5">
                   <div className="flex items-center gap-2">
                     <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                      <T>Last seen (offline)</T>
+                      <T>Last seen</T>
                     </h2>
                     <Badge size="sm" variant="secondary">
                       {snapshot.staleRunning.length}

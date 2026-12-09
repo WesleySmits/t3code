@@ -1,3 +1,4 @@
+import { threadKey } from "@t3tools/client-runtime/state/entities";
 import { presentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type {
   EnvironmentProject,
@@ -237,18 +238,25 @@ describe("classifyDashboardThreads", () => {
     expect(result.running.map((item) => [item.thread.id, item.stage])).toEqual([
       ["t-swarm", "waiting_subagents"],
     ]);
-    expect(result.runningSubagents).toBe(2);
     expect(result.staleRunning.map((item) => [item.thread.id, item.connectionLabel])).toEqual([
       ["t-vps", "offline"],
     ]);
   });
 
-  it("respects snoozed user_input until a newer question or snooze wake arrives", () => {
+  it("respects snoozed user_input and keeps snoozed blocking runs out of active work", () => {
     const snoozedQuestion = makeThread("t-snoozed-q", {
       hasPendingUserInput: true,
       pendingUserInputAt: "2026-12-08T10:00:00.000Z",
       snoozedAt: "2026-12-08T10:30:00.000Z",
       snoozedUntil: "2026-12-08T14:00:00.000Z",
+      runtime: {
+        status: "waiting",
+        activeRunId: RunId.make("r-snoozed"),
+        providerInstanceId: ProviderInstanceId.make("codex"),
+        providerName: null,
+        lastError: null,
+        updatedAt: "2026-12-08T10:00:00.000Z",
+      },
     });
     const wokenThread = makeThread("t-woke", {
       snoozedAt: "2026-12-08T09:30:00.000Z",
@@ -270,6 +278,124 @@ describe("classifyDashboardThreads", () => {
     expect(result.decisions.map((item) => [item.thread.id, item.kind])).toEqual([
       ["t-woke", "woke"],
     ]);
+    expect(result.running).toHaveLength(0);
+  });
+
+  it("attributes delegated remote runs to the executing machine while keeping parent triage rollup", () => {
+    const parentOnLocal = makeThread("t-parent", {
+      environmentId: ENV_LOCAL,
+      projectId: ProjectId.make("proj-1"),
+      remoteWorking: true,
+      latestRun: {
+        runId: RunId.make("r-parent"),
+        status: "completed",
+        requestedAt: "2026-12-08T11:00:00.000Z",
+        startedAt: "2026-12-08T11:01:00.000Z",
+        completedAt: "2026-12-08T11:05:00.000Z",
+        assistantMessageId: null,
+      },
+    });
+    const childOnVps = makeThread("t-child-vps", {
+      environmentId: ENV_VPS,
+      projectId: ProjectId.make("proj-2"),
+      delegatedFrom: {
+        environmentId: ENV_LOCAL,
+        threadId: ThreadId.make("t-parent"),
+        title: "Thread t-parent",
+      },
+      runtime: {
+        status: "running",
+        activeRunId: RunId.make("r-child-vps"),
+        activityStartedAt: "2026-12-08T11:20:00.000Z",
+        providerInstanceId: ProviderInstanceId.make("codex"),
+        providerName: null,
+        lastError: null,
+        updatedAt: "2026-12-08T11:55:00.000Z",
+      },
+    });
+    const siblingOnVpsSameCheckout = makeThread("t-sibling-vps", {
+      environmentId: ENV_VPS,
+      projectId: ProjectId.make("proj-2"),
+      runtime: {
+        status: "running",
+        activeRunId: RunId.make("r-sibling-vps"),
+        activityStartedAt: "2026-12-08T11:40:00.000Z",
+        providerInstanceId: ProviderInstanceId.make("codex"),
+        providerName: null,
+        lastError: null,
+        updatedAt: "2026-12-08T11:58:00.000Z",
+      },
+    });
+
+    const delegatedUnderParent = new Set([
+      threadKey({ environmentId: ENV_VPS, threadId: ThreadId.make("t-child-vps") }),
+    ]);
+    const liveEnvs = new Set([ENV_LOCAL, ENV_VPS]);
+
+    const all = classifyDashboardThreads({
+      threads: [parentOnLocal, childOnVps, siblingOnVpsSameCheckout],
+      projects,
+      localLastVisitedAtById: {},
+      delegatedUnderParent,
+      liveShellEnvironmentIds: liveEnvs,
+      environmentFilter: null,
+      nowIso,
+      lastDashboardVisitMs: 0,
+    });
+
+    expect(
+      all.running.map((item) => [
+        item.thread.id,
+        item.thread.environmentId,
+        item.sameCheckoutCount,
+      ]),
+    ).toEqual([
+      ["t-child-vps", ENV_VPS, 1],
+      ["t-sibling-vps", ENV_VPS, 1],
+    ]);
+
+    const vpsOnly = classifyDashboardThreads({
+      threads: [parentOnLocal, childOnVps, siblingOnVpsSameCheckout],
+      projects,
+      localLastVisitedAtById: {},
+      delegatedUnderParent,
+      liveShellEnvironmentIds: liveEnvs,
+      environmentFilter: ENV_VPS,
+      nowIso,
+      lastDashboardVisitMs: 0,
+    });
+    expect(vpsOnly.running.map((item) => item.thread.id)).toEqual(["t-child-vps", "t-sibling-vps"]);
+
+    const localOnly = classifyDashboardThreads({
+      threads: [parentOnLocal, childOnVps, siblingOnVpsSameCheckout],
+      projects,
+      localLastVisitedAtById: {},
+      delegatedUnderParent,
+      liveShellEnvironmentIds: liveEnvs,
+      environmentFilter: ENV_LOCAL,
+      nowIso,
+      lastDashboardVisitMs: 0,
+    });
+    expect(localOnly.running).toHaveLength(0);
+
+    // Triage keeps parent rollup without duplicating the delegated child.
+    const triage = classifyDashboardThreads({
+      threads: [
+        { ...parentOnLocal, pendingSubagentRequest: "approval" },
+        { ...childOnVps, hasPendingApprovals: true },
+      ],
+      projects,
+      localLastVisitedAtById: {},
+      delegatedUnderParent,
+      liveShellEnvironmentIds: liveEnvs,
+      environmentFilter: null,
+      nowIso,
+      lastDashboardVisitMs: 0,
+    });
+    expect(triage.decisions.map((item) => [item.thread.id, item.kind])).toEqual([
+      ["t-parent", "approval"],
+    ]);
+    expect(triage.running).toHaveLength(0);
   });
 
   it("sorts live runs oldest first and flags same-checkout collisions", () => {
@@ -358,6 +484,20 @@ describe("extractDashboardPrSummary", () => {
       state: "approved",
       tone: "success",
     });
+
+    const dismissed = {
+      number: 422,
+      url: "https://github.com/org/repo/pull/422",
+      source: "stack-dismissed",
+      snapshot: { state: "open", checksState: "failing", isDraft: false },
+    } as unknown as ThreadPullRequestLink;
+    expect(extractDashboardPrSummary([approved, dismissed])).toEqual({
+      number: 421,
+      url: "https://github.com/org/repo/pull/421",
+      state: "approved",
+      tone: "success",
+    });
+    expect(extractDashboardPrSummary([dismissed])).toBeNull();
   });
 });
 
