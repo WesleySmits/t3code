@@ -46,6 +46,7 @@ import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import {
   MAX_VISIBLE_BURN_CARDS,
   classifyDashboardThreads,
+  isQuotaWarningCoveredByVisibleCards,
   localCalendarDay,
   resolveHighestQuotaWarning,
   resolveQuotaBurnGuidance,
@@ -226,17 +227,10 @@ export function HomeDashboard() {
   );
   const burnGuidance = resolveQuotaBurnGuidance(connectedLimitPresentations, effectiveNowMs);
   const visibleBurnItems = burnGuidance.items.slice(0, MAX_VISIBLE_BURN_CARDS);
-  const warningCoveredByVisibleCards =
-    quotaWarning !== null &&
-    visibleBurnItems.some(
-      (item) =>
-        item.driver === quotaWarning.driver &&
-        ((item.windowId === quotaWarning.windowId &&
-          item.remainingPercent <= quotaWarning.remainingPercent) ||
-          (item.sessionWindowId === quotaWarning.windowId &&
-            item.sessionRemainingPercent !== null &&
-            item.sessionRemainingPercent <= quotaWarning.remainingPercent)),
-    );
+  const warningCoveredByVisibleCards = isQuotaWarningCoveredByVisibleCards(
+    quotaWarning,
+    visibleBurnItems,
+  );
 
   // Only show usage when today's window has at least one reporting machine (never $0.00 on total failure).
   const isTodayUsageWindow = usage.shown !== null && usage.shown.window === usageWindowState.window;

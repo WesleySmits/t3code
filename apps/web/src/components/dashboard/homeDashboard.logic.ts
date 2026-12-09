@@ -101,6 +101,7 @@ export interface DashboardSnapshot {
 export interface DashboardQuotaWarning {
   readonly driver: string;
   readonly windowId: string;
+  readonly windowKind: ServerProviderUsageWindow["kind"];
   readonly label: string;
   readonly windowLabel: string;
   readonly remainingPercent: number;
@@ -122,6 +123,7 @@ export interface DashboardQuotaBurnItem {
   readonly id: string;
   readonly driver: ServerProvider["driver"];
   readonly windowId: string;
+  readonly windowKind: ServerProviderUsageWindow["kind"];
   readonly title: string;
   readonly windowLabel: string;
   readonly remainingPercent: number;
@@ -654,6 +656,7 @@ export function resolveHighestQuotaWarning(
           tightest = {
             driver: provider.driver,
             windowId: window.id,
+            windowKind: window.kind,
             label: provider.displayName ?? provider.driver,
             windowLabel: window.label,
             remainingPercent: remaining,
@@ -811,11 +814,44 @@ function isBlockedByAccountSharedWeekly(
   if (driver !== "claudeAgent" || window.kind !== "weekly" || window.id === "seven_day") {
     return false;
   }
-  const sharedRemaining = window.members.flatMap((member) => {
+  let sawSharedWeekly = false;
+  for (const member of window.members) {
     const shared = member.account.limits.windows.find((candidate) => candidate.id === "seven_day");
-    return shared ? [remainingPercent(shared)] : [];
+    if (!shared) continue;
+    sawSharedWeekly = true;
+    if (remainingPercent(member.window) > 20 && remainingPercent(shared) > 20) {
+      return false;
+    }
+  }
+  return sawSharedWeekly;
+}
+
+export function isQuotaWarningCoveredByVisibleCards(
+  warning: DashboardQuotaWarning | null,
+  visibleItems: readonly DashboardQuotaBurnItem[],
+): boolean {
+  if (warning === null) return false;
+  return visibleItems.some((item) => {
+    if (item.driver !== warning.driver) return false;
+    const matchesMainWindow =
+      item.driver === "codex"
+        ? item.windowKind === warning.windowKind
+        : item.windowId === warning.windowId;
+    if (matchesMainWindow && item.remainingPercent <= warning.remainingPercent) {
+      return true;
+    }
+    // BurnQuotaCard only renders sessionRemainingPercent when recommendation === "session_tight".
+    if (
+      item.recommendation === "session_tight" &&
+      item.sessionRemainingPercent !== null &&
+      item.sessionRemainingPercent <= warning.remainingPercent
+    ) {
+      return item.driver === "codex"
+        ? warning.windowKind === "session"
+        : item.sessionWindowId === warning.windowId;
+    }
+    return false;
   });
-  return sharedRemaining.length > 0 && sharedRemaining.every((remaining) => remaining <= 20);
 }
 
 export function resolveQuotaBurnGuidance(
@@ -926,6 +962,7 @@ export function resolveQuotaBurnGuidance(
         id: `${pool.driver}:${window.id}`,
         driver: pool.driver,
         windowId: window.id,
+        windowKind: window.kind,
         title: formatBurnItemTitle(pool.driver, window.label),
         windowLabel: window.label,
         remainingPercent: window.remainingPercent,

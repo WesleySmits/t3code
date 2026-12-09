@@ -23,6 +23,7 @@ import {
   classifyDashboardThreads,
   extractDashboardPrSummary,
   formatCompactDuration,
+  isQuotaWarningCoveredByVisibleCards,
   resolveHighestQuotaWarning,
   resolveQuotaBurnGuidance,
 } from "./homeDashboard.logic";
@@ -640,6 +641,7 @@ describe("resolveHighestQuotaWarning", () => {
     expect(warning).toEqual({
       driver: "codex",
       windowId: "5h",
+      windowKind: "session",
       label: "Codex",
       windowLabel: "5h",
       remainingPercent: 14,
@@ -1156,6 +1158,149 @@ describe("resolveQuotaBurnGuidance", () => {
     expect(opusOnly.items).toHaveLength(1);
     expect(opusOnly.items[0]?.resetCredits).toBeNull();
     expect(opusOnly.items[0]?.sessionResetCredits?.availableCount).toBe(1);
+  });
+
+  it("requires one account with headroom in both model and shared weekly buckets, and matches Fleet warning suppression accurately", () => {
+    // Account A has 100% Fable + 0% shared weekly; Account B has 0% Fable + 100% shared weekly.
+    // Pooled Fable is 50%, but NO single account has usable Fable quota -> must stay conserve!
+    const splitUsability: LimitPresentations = new Map([
+      [
+        ENV_LOCAL,
+        {
+          entry: { target: { label: "MacBook" } },
+          serverConfig: {
+            providers: [
+              {
+                instanceId: ProviderInstanceId.make("claude-a"),
+                driver: ProviderDriverKind.make("claudeAgent"),
+                displayName: "Claude Code",
+                enabled: true,
+                installed: true,
+                status: "ready",
+                auth: { status: "authenticated", email: "a@example.com" },
+                usageLimits: {
+                  checkedAt: new Date(nowMs - 60_000).toISOString(),
+                  windows: [
+                    {
+                      id: "seven_day",
+                      kind: "weekly",
+                      label: "Weekly",
+                      usedPercent: 100,
+                      resetsAt: isoAfterHours(24),
+                      windowDurationMins: weekMins,
+                    },
+                    {
+                      id: "seven_day_fable",
+                      kind: "weekly",
+                      label: "Fable",
+                      usedPercent: 0,
+                      resetsAt: isoAfterHours(24),
+                      windowDurationMins: weekMins,
+                    },
+                  ],
+                },
+              } as unknown as ServerProvider,
+              {
+                instanceId: ProviderInstanceId.make("claude-b"),
+                driver: ProviderDriverKind.make("claudeAgent"),
+                displayName: "Claude Code",
+                enabled: true,
+                installed: true,
+                status: "ready",
+                auth: { status: "authenticated", email: "b@example.com" },
+                usageLimits: {
+                  checkedAt: new Date(nowMs - 60_000).toISOString(),
+                  windows: [
+                    {
+                      id: "seven_day",
+                      kind: "weekly",
+                      label: "Weekly",
+                      usedPercent: 0,
+                      resetsAt: isoAfterHours(24),
+                      windowDurationMins: weekMins,
+                    },
+                    {
+                      id: "seven_day_fable",
+                      kind: "weekly",
+                      label: "Fable",
+                      usedPercent: 100,
+                      resetsAt: isoAfterHours(24),
+                      windowDurationMins: weekMins,
+                    },
+                  ],
+                },
+              } as unknown as ServerProvider,
+              {
+                instanceId: ProviderInstanceId.make("codex"),
+                driver: ProviderDriverKind.make("codex"),
+                displayName: "Codex",
+                enabled: true,
+                installed: true,
+                status: "ready",
+                auth: { status: "authenticated", email: "dev@example.com" },
+                usageLimits: {
+                  checkedAt: new Date(nowMs - 60_000).toISOString(),
+                  windows: [
+                    {
+                      id: "primary",
+                      kind: "session",
+                      label: "5h",
+                      usedPercent: 92,
+                      resetsAt: isoAfterHours(2),
+                      windowDurationMins: sessionMins,
+                    },
+                    {
+                      id: "secondary",
+                      kind: "weekly",
+                      label: "Weekly",
+                      usedPercent: 85,
+                      resetsAt: isoAfterHours(48),
+                      windowDurationMins: weekMins,
+                    },
+                  ],
+                },
+              } as unknown as ServerProvider,
+            ],
+          },
+        },
+      ],
+    ]);
+
+    const guidance = resolveQuotaBurnGuidance(splitUsability, nowMs);
+    expect(guidance.items.find((item) => item.windowId === "seven_day_fable")?.recommendation).toBe(
+      "conserve",
+    );
+
+    // Codex card is `conserve` (weekly 15%), so it does NOT render its tighter 5h session (8%).
+    const codexConserve = guidance.items.find((item) => item.driver === "codex")!;
+    expect(codexConserve.recommendation).toBe("conserve");
+    expect(
+      isQuotaWarningCoveredByVisibleCards(
+        {
+          driver: "codex",
+          windowId: "primary",
+          windowKind: "session",
+          label: "Codex",
+          windowLabel: "5h",
+          remainingPercent: 8,
+        },
+        [codexConserve],
+      ),
+    ).toBe(false);
+    // Matching Codex weekly warning IS covered by the pooled Codex weekly card (by kind).
+    expect(
+      isQuotaWarningCoveredByVisibleCards(
+        {
+          driver: "codex",
+          windowId: "secondary",
+          windowKind: "weekly",
+          label: "Codex",
+          windowLabel: "Weekly",
+          remainingPercent: 15,
+        },
+        [codexConserve],
+      ),
+    ).toBe(true);
   });
 });
 
