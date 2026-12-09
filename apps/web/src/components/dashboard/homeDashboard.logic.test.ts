@@ -378,18 +378,23 @@ describe("classifyDashboardThreads", () => {
     });
     expect(localOnly.running).toHaveLength(0);
 
-    // When the finished parent retains a pending subagent for the remote child, keep the wait
-    // visible on local without counting it as a local execution or local checkout collision.
-    const parentWaitingOnRemoteSubagent = makeThread("t-parent", {
+    // When the finished parent retains pending remote follow-up tasks (omitting childThreadId,
+    // including multiple queued tasks for one remote child), keep the wait visible on local
+    // without counting it as a local execution or local checkout collision.
+    const parentWaitingOnRemoteFollowUps = makeThread("t-parent", {
       environmentId: ENV_LOCAL,
       projectId: ProjectId.make("proj-1"),
-      runningSubagentCount: 1,
+      runningSubagentCount: 2,
       pendingBackgroundTasks: [
         {
-          taskId: "node:delegated-task:remote-1",
+          taskId: `node:delegated-task:${encodeURIComponent(`command:remote-followup:t-parent:${ENV_VPS}:msg-1`)}`,
           kind: "subagent",
-          description: "Run on VPS",
-          childThreadId: ThreadId.make("t-child-vps"),
+          description: "Run slow suite on VPS",
+        } as unknown as EnvironmentThreadShell["pendingBackgroundTasks"][number],
+        {
+          taskId: `node:delegated-task:${encodeURIComponent(`command:remote-followup:t-parent:${ENV_VPS}:msg-2`)}`,
+          kind: "subagent",
+          description: "Run e2e suite on VPS",
         } as unknown as EnvironmentThreadShell["pendingBackgroundTasks"][number],
       ],
       latestRun: {
@@ -416,7 +421,7 @@ describe("classifyDashboardThreads", () => {
     });
     const withPendingSubagent = classifyDashboardThreads({
       threads: [
-        parentWaitingOnRemoteSubagent,
+        parentWaitingOnRemoteFollowUps,
         localRunSameCheckout,
         childOnVps,
         siblingOnVpsSameCheckout,
@@ -442,6 +447,34 @@ describe("classifyDashboardThreads", () => {
       ["t-sibling-vps", "working", true, 1],
       ["t-parent", "waiting_subagents", false, 0],
     ]);
+
+    // Adding a local native subagent alongside the remote follow-up restores local execution attribution.
+    const parentWithMixedSubagents = makeThread("t-parent", {
+      ...parentWaitingOnRemoteFollowUps,
+      pendingBackgroundTasks: [
+        ...parentWaitingOnRemoteFollowUps.pendingBackgroundTasks,
+        {
+          taskId: "toolu_local_native_subagent",
+          kind: "subagent",
+          description: "Local helper",
+        } as unknown as EnvironmentThreadShell["pendingBackgroundTasks"][number],
+      ],
+    });
+    const mixed = classifyDashboardThreads({
+      threads: [parentWithMixedSubagents, localRunSameCheckout, childOnVps],
+      projects,
+      localLastVisitedAtById: {},
+      delegatedUnderParent,
+      liveShellEnvironmentIds: liveEnvs,
+      environmentFilter: null,
+      nowIso,
+      lastDashboardVisitMs: 0,
+    });
+    expect(mixed.running.find((item) => item.thread.id === "t-parent")).toMatchObject({
+      stage: "waiting_subagents",
+      countsAsLocalExecution: true,
+      sameCheckoutCount: 1,
+    });
 
     // Triage keeps parent rollup without duplicating the delegated child.
     const triage = classifyDashboardThreads({

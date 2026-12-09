@@ -333,11 +333,27 @@ function resolveAttentionKind(
   return null;
 }
 
+const DELEGATED_TASK_NODE_PREFIX = "node:delegated-task:";
+
+function isRemoteDelegatedTaskId(taskId: string): boolean {
+  if (!taskId.startsWith(DELEGATED_TASK_NODE_PREFIX)) return false;
+  let commandId: string;
+  try {
+    commandId = decodeURIComponent(taskId.slice(DELEGATED_TASK_NODE_PREFIX.length));
+  } catch {
+    return false;
+  }
+  return (
+    commandId.startsWith("command:remote-followup:") ||
+    commandId.startsWith("command:remote-delegate:") ||
+    /^command:mcp:[^:]+:remote-delegate:/.test(commandId)
+  );
+}
+
 function isOnlyWaitingOnRemoteChildren(
   thread: EnvironmentThreadShell,
   remoteChildIds: ReadonlySet<ThreadId> | undefined,
 ): boolean {
-  if (!remoteChildIds || remoteChildIds.size === 0) return false;
   const status = thread.runtime?.status;
   if (
     status === "preparing" ||
@@ -352,19 +368,15 @@ function isOnlyWaitingOnRemoteChildren(
     backgroundWorkHoldsCompletion([task]),
   );
   if (holdingTasks.length === 0) {
-    return thread.remoteWorking === true;
+    return thread.remoteWorking === true && (remoteChildIds?.size ?? 0) > 0;
   }
-  let unmatchedSubagents = 0;
-  for (const task of holdingTasks) {
+  return holdingTasks.every((task) => {
     if (task.kind !== "subagent") return false;
     if (task.childThreadId !== undefined) {
-      if (!remoteChildIds.has(task.childThreadId)) return false;
-      continue;
+      return remoteChildIds?.has(task.childThreadId) === true;
     }
-    unmatchedSubagents += 1;
-  }
-  const matchedCount = holdingTasks.length - unmatchedSubagents;
-  return unmatchedSubagents <= remoteChildIds.size - matchedCount;
+    return isRemoteDelegatedTaskId(task.taskId);
+  });
 }
 
 function isBlockingUserDecision(thread: EnvironmentThreadShell): boolean {
