@@ -639,6 +639,7 @@ describe("resolveHighestQuotaWarning", () => {
     );
     expect(warning).toEqual({
       driver: "codex",
+      windowId: "5h",
       label: "Codex",
       windowLabel: "5h",
       remainingPercent: 14,
@@ -979,6 +980,182 @@ describe("resolveQuotaBurnGuidance", () => {
       ["Claude", "conserve", Date.parse(isoAfterHours(12))],
       ["Claude · Fable", "conserve", Date.parse(isoAfterHours(36))],
     ]);
+  });
+
+  it("isolates shared weekly caps per bucket account, keeps 5h credits without seven_day, and prioritizes urgent 5h visibility", () => {
+    const presentations: LimitPresentations = new Map([
+      [
+        ENV_LOCAL,
+        {
+          entry: { target: { label: "MacBook" } },
+          serverConfig: {
+            providers: [
+              // Account A has Fable (60% left) but its own shared seven_day is at 2% left,
+              // plus a tight 5h session with an urgent 5h reset expiring in 4h.
+              {
+                instanceId: ProviderInstanceId.make("claude-a"),
+                driver: ProviderDriverKind.make("claudeAgent"),
+                displayName: "Claude Code",
+                enabled: true,
+                installed: true,
+                status: "ready",
+                auth: { status: "authenticated", email: "a@example.com" },
+                usageLimits: {
+                  checkedAt: new Date(nowMs - 60_000).toISOString(),
+                  resetCredits: {
+                    availableCount: 1,
+                    nextExpiresAt: isoAfterHours(4),
+                    options: [
+                      {
+                        creditId: "session-urgent",
+                        label: "5-hour reset",
+                        description: "Refills 5h.",
+                        availableCount: 1,
+                        expiresAt: isoAfterHours(4),
+                      },
+                      {
+                        creditId: "weekly-a",
+                        label: "Weekly reset",
+                        description: "Refills weekly.",
+                        availableCount: 1,
+                        expiresAt: isoAfterHours(120),
+                      },
+                    ],
+                  },
+                  windows: [
+                    {
+                      id: "five_hour",
+                      kind: "session",
+                      label: "5h",
+                      usedPercent: 90,
+                      resetsAt: isoAfterHours(2),
+                      windowDurationMins: sessionMins,
+                    },
+                    {
+                      id: "seven_day",
+                      kind: "weekly",
+                      label: "Weekly",
+                      usedPercent: 98,
+                      resetsAt: isoAfterHours(24),
+                      windowDurationMins: weekMins,
+                    },
+                    {
+                      id: "seven_day_fable",
+                      kind: "weekly",
+                      label: "Fable",
+                      usedPercent: 40,
+                      resetsAt: isoAfterHours(24),
+                      windowDurationMins: weekMins,
+                    },
+                  ],
+                },
+              } as unknown as ServerProvider,
+              // Account B has plenty of shared weekly headroom, but NO Fable bucket.
+              {
+                instanceId: ProviderInstanceId.make("claude-b"),
+                driver: ProviderDriverKind.make("claudeAgent"),
+                displayName: "Claude Code",
+                enabled: true,
+                installed: true,
+                status: "ready",
+                auth: { status: "authenticated", email: "b@example.com" },
+                usageLimits: {
+                  checkedAt: new Date(nowMs - 60_000).toISOString(),
+                  windows: [
+                    {
+                      id: "seven_day",
+                      kind: "weekly",
+                      label: "Weekly",
+                      usedPercent: 10,
+                      resetsAt: isoAfterHours(48),
+                      windowDurationMins: weekMins,
+                    },
+                  ],
+                },
+              } as unknown as ServerProvider,
+            ],
+          },
+        },
+      ],
+    ]);
+
+    const guidance = resolveQuotaBurnGuidance(presentations, nowMs);
+    // Fable belongs only to Account A (whose seven_day is 2% left) -> must be conserve!
+    const fable = guidance.items.find((item) => item.windowId === "seven_day_fable");
+    expect(fable?.recommendation).toBe("conserve");
+    // Shared Claude card has an urgent 5h reset -> prioritized for visibility while staying session_tight!
+    expect(guidance.items[0]?.windowId).toBe("seven_day");
+    expect(guidance.items[0]?.recommendation).toBe("session_tight");
+    expect(guidance.items[0]?.sessionResetCredits?.availableCount).toBe(1);
+    expect(guidance.topPick).toBeNull();
+
+    // Without seven_day: Weekly reset must NOT attach to seven_day_opus, while 5h credit still surfaces.
+    const noSharedWeekly: LimitPresentations = new Map([
+      [
+        ENV_LOCAL,
+        {
+          entry: { target: { label: "MacBook" } },
+          serverConfig: {
+            providers: [
+              {
+                instanceId: ProviderInstanceId.make("claude-opus-only"),
+                driver: ProviderDriverKind.make("claudeAgent"),
+                displayName: "Claude Code",
+                enabled: true,
+                installed: true,
+                status: "ready",
+                auth: { status: "authenticated", email: "c@example.com" },
+                usageLimits: {
+                  checkedAt: new Date(nowMs - 60_000).toISOString(),
+                  resetCredits: {
+                    availableCount: 2,
+                    nextExpiresAt: isoAfterHours(10),
+                    options: [
+                      {
+                        creditId: "weekly-only",
+                        label: "Weekly reset",
+                        description: "Refills weekly.",
+                        availableCount: 1,
+                        expiresAt: isoAfterHours(10),
+                      },
+                      {
+                        creditId: "session-only",
+                        label: "5-hour reset",
+                        description: "Refills 5h.",
+                        availableCount: 1,
+                        expiresAt: isoAfterHours(12),
+                      },
+                    ],
+                  },
+                  windows: [
+                    {
+                      id: "five_hour",
+                      kind: "session",
+                      label: "5h",
+                      usedPercent: 30,
+                      resetsAt: isoAfterHours(3),
+                      windowDurationMins: sessionMins,
+                    },
+                    {
+                      id: "seven_day_opus",
+                      kind: "weekly",
+                      label: "Opus",
+                      usedPercent: 50,
+                      resetsAt: isoAfterHours(84),
+                      windowDurationMins: weekMins,
+                    },
+                  ],
+                },
+              } as unknown as ServerProvider,
+            ],
+          },
+        },
+      ],
+    ]);
+    const opusOnly = resolveQuotaBurnGuidance(noSharedWeekly, nowMs);
+    expect(opusOnly.items).toHaveLength(1);
+    expect(opusOnly.items[0]?.resetCredits).toBeNull();
+    expect(opusOnly.items[0]?.sessionResetCredits?.availableCount).toBe(1);
   });
 });
 

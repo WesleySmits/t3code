@@ -100,6 +100,7 @@ export interface DashboardSnapshot {
 
 export interface DashboardQuotaWarning {
   readonly driver: string;
+  readonly windowId: string;
   readonly label: string;
   readonly windowLabel: string;
   readonly remainingPercent: number;
@@ -120,6 +121,7 @@ export interface DashboardResetCreditSummary {
 export interface DashboardQuotaBurnItem {
   readonly id: string;
   readonly driver: ServerProvider["driver"];
+  readonly windowId: string;
   readonly title: string;
   readonly windowLabel: string;
   readonly remainingPercent: number;
@@ -127,6 +129,7 @@ export interface DashboardQuotaBurnItem {
   readonly surplusPercent: number | null;
   readonly nextResetAtMs: number | null;
   readonly accountCount: number;
+  readonly sessionWindowId: string | null;
   readonly sessionRemainingPercent: number | null;
   readonly sessionResetAtMs: number | null;
   readonly resetCredits: DashboardResetCreditSummary | null;
@@ -650,6 +653,7 @@ export function resolveHighestQuotaWarning(
         if (tightest === null || remaining < tightest.remainingPercent) {
           tightest = {
             driver: provider.driver,
+            windowId: window.id,
             label: provider.displayName ?? provider.driver,
             windowLabel: window.label,
             remainingPercent: remaining,
@@ -788,9 +792,30 @@ function resolveMatchingResetCredits(
   };
 }
 
-function hasUrgentResetCredit(item: DashboardQuotaBurnItem, nowMs: number): boolean {
-  const expiresAt = item.resetCredits?.nextExpiresAtMs ?? null;
-  return expiresAt !== null && expiresAt > nowMs && expiresAt - nowMs <= RESET_CREDIT_URGENT_MS;
+function earliestUrgentExpiryMs(item: DashboardQuotaBurnItem, nowMs: number): number | null {
+  let earliest: number | null = null;
+  for (const summary of [item.resetCredits, item.sessionResetCredits]) {
+    const expiresAt = summary?.nextExpiresAtMs ?? null;
+    if (expiresAt === null || expiresAt <= nowMs || expiresAt - nowMs > RESET_CREDIT_URGENT_MS) {
+      continue;
+    }
+    earliest = earliest === null ? expiresAt : Math.min(earliest, expiresAt);
+  }
+  return earliest;
+}
+
+function isBlockedByAccountSharedWeekly(
+  driver: ServerProvider["driver"],
+  window: LimitPoolWindow,
+): boolean {
+  if (driver !== "claudeAgent" || window.kind !== "weekly" || window.id === "seven_day") {
+    return false;
+  }
+  const sharedRemaining = window.members.flatMap((member) => {
+    const shared = member.account.limits.windows.find((candidate) => candidate.id === "seven_day");
+    return shared ? [remainingPercent(shared)] : [];
+  });
+  return sharedRemaining.length > 0 && sharedRemaining.every((remaining) => remaining <= 20);
 }
 
 export function resolveQuotaBurnGuidance(
@@ -818,16 +843,16 @@ export function resolveQuotaBurnGuidance(
     const sessionWindows = windows.filter((window) => window.kind === "session");
     const targetWindows = renewalWindows.length > 0 ? renewalWindows : windows;
 
+    // For Claude, only `seven_day` is the shared weekly allowance (never attach Weekly/Full
+    // resets to model-specific buckets like `seven_day_opus`).
     const sharedWeeklyWindow =
-      weeklyWindows.find((window) => window.id === "seven_day") ??
-      weeklyWindows.find((window) => !isFableWindow(window)) ??
-      null;
+      pool.driver === "claudeAgent"
+        ? (weeklyWindows.find((window) => window.id === "seven_day") ?? null)
+        : (weeklyWindows.find((window) => window.id === "seven_day") ??
+          weeklyWindows.find((window) => !isFableWindow(window)) ??
+          null);
     const sharedWeeklyTargetId = sharedWeeklyWindow?.id ?? null;
-    const sharedWeeklyExhausted =
-      pool.driver === "claudeAgent" &&
-      sharedWeeklyWindow !== null &&
-      sharedWeeklyWindow.id === "seven_day" &&
-      sharedWeeklyWindow.remainingPercent <= 20;
+    const sessionCreditsTargetId = sharedWeeklyTargetId ?? targetWindows[0]?.id ?? null;
 
     for (const window of targetWindows) {
       const matchingSession =
@@ -858,7 +883,7 @@ export function resolveQuotaBurnGuidance(
         nowMs,
       );
       const sessionResetCredits =
-        matchingSession !== null && isSharedWeeklyTarget
+        matchingSession !== null && window.id === sessionCreditsTargetId
           ? resolveMatchingResetCredits(
               matchingSession,
               {
@@ -874,8 +899,7 @@ export function resolveQuotaBurnGuidance(
         resetCredits.nextExpiresAtMs !== null &&
         resetCredits.nextExpiresAtMs - nowMs <= RESET_CREDIT_URGENT_MS;
 
-      const blockedBySharedWeekly =
-        sharedWeeklyExhausted && window.kind === "weekly" && window.id !== sharedWeeklyWindow.id;
+      const blockedBySharedWeekly = isBlockedByAccountSharedWeekly(pool.driver, window);
 
       let recommendation: DashboardBurnRecommendation;
       if (window.remainingPercent <= 20 || blockedBySharedWeekly) {
@@ -901,6 +925,7 @@ export function resolveQuotaBurnGuidance(
       items.push({
         id: `${pool.driver}:${window.id}`,
         driver: pool.driver,
+        windowId: window.id,
         title: formatBurnItemTitle(pool.driver, window.label),
         windowLabel: window.label,
         remainingPercent: window.remainingPercent,
@@ -908,6 +933,7 @@ export function resolveQuotaBurnGuidance(
         surplusPercent,
         nextResetAtMs: nextFutureResetAtMs(window, nowMs),
         accountCount: window.members.length,
+        sessionWindowId: matchingSession ? matchingSession.id : null,
         sessionRemainingPercent: tightSession ? tightSession.remainingPercent : null,
         sessionResetAtMs: tightSession ? nextFutureResetAtMs(tightSession, nowMs) : null,
         resetCredits,
@@ -918,20 +944,27 @@ export function resolveQuotaBurnGuidance(
   }
 
   items.sort((left, right) => {
+    const leftUrgentExp = earliestUrgentExpiryMs(left, nowMs);
+    const rightUrgentExp = earliestUrgentExpiryMs(right, nowMs);
+    const leftUrgent = leftUrgentExp !== null;
+    const rightUrgent = rightUrgentExp !== null;
+
+    // Prioritize any card with an urgent expiring credit (including 5h credits) for visibility
+    // without changing a tight session's recommendation.
+    if (leftUrgent !== rightUrgent) return leftUrgent ? -1 : 1;
+    if (leftUrgent && rightUrgent) {
+      const leftBurn = left.recommendation === "burn";
+      const rightBurn = right.recommendation === "burn";
+      if (leftBurn !== rightBurn) return leftBurn ? -1 : 1;
+      if (leftUrgentExp !== rightUrgentExp) return leftUrgentExp - rightUrgentExp;
+    }
+
     const rankDiff =
       BURN_RECOMMENDATION_RANK[left.recommendation] -
       BURN_RECOMMENDATION_RANK[right.recommendation];
     if (rankDiff !== 0) return rankDiff;
 
     if (left.recommendation === "burn" || left.recommendation === "headroom") {
-      const leftUrgent = hasUrgentResetCredit(left, nowMs);
-      const rightUrgent = hasUrgentResetCredit(right, nowMs);
-      if (leftUrgent !== rightUrgent) return leftUrgent ? -1 : 1;
-      if (leftUrgent && rightUrgent) {
-        const leftExp = left.resetCredits?.nextExpiresAtMs ?? Number.POSITIVE_INFINITY;
-        const rightExp = right.resetCredits?.nextExpiresAtMs ?? Number.POSITIVE_INFINITY;
-        if (leftExp !== rightExp) return leftExp - rightExp;
-      }
       const surplusDiff = (right.surplusPercent ?? 0) - (left.surplusPercent ?? 0);
       if (surplusDiff !== 0) return surplusDiff;
       const leftReset = left.nextResetAtMs ?? Number.POSITIVE_INFINITY;

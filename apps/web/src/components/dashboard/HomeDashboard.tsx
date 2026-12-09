@@ -231,8 +231,11 @@ export function HomeDashboard() {
     visibleBurnItems.some(
       (item) =>
         item.driver === quotaWarning.driver &&
-        (item.remainingPercent <= 20 ||
-          (item.sessionRemainingPercent !== null && item.sessionRemainingPercent <= 20)),
+        ((item.windowId === quotaWarning.windowId &&
+          item.remainingPercent <= quotaWarning.remainingPercent) ||
+          (item.sessionWindowId === quotaWarning.windowId &&
+            item.sessionRemainingPercent !== null &&
+            item.sessionRemainingPercent <= quotaWarning.remainingPercent)),
     );
 
   // Only show usage when today's window has at least one reporting machine (never $0.00 on total failure).
