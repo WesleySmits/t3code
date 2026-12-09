@@ -44,6 +44,7 @@ import { stackedThreadToast, toastManager } from "../ui/toast";
 import { WorkspacePageContainer } from "../WorkspacePageContainer";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import {
+  MAX_VISIBLE_BURN_CARDS,
   classifyDashboardThreads,
   localCalendarDay,
   resolveHighestQuotaWarning,
@@ -224,6 +225,15 @@ export function HomeDashboard() {
     ),
   );
   const burnGuidance = resolveQuotaBurnGuidance(connectedLimitPresentations, effectiveNowMs);
+  const visibleBurnItems = burnGuidance.items.slice(0, MAX_VISIBLE_BURN_CARDS);
+  const warningCoveredByVisibleCards =
+    quotaWarning !== null &&
+    visibleBurnItems.some(
+      (item) =>
+        item.driver === quotaWarning.driver &&
+        (item.remainingPercent <= 20 ||
+          (item.sessionRemainingPercent !== null && item.sessionRemainingPercent <= 20)),
+    );
 
   // Only show usage when today's window has at least one reporting machine (never $0.00 on total failure).
   const isTodayUsageWindow = usage.shown !== null && usage.shown.window === usageWindowState.window;
@@ -337,7 +347,7 @@ export function HomeDashboard() {
             usageIsPending={usage.isPending}
             usageReportingCount={usageReportingCount}
             usageTotalEnvironments={usageTotalEnvironments}
-            quotaWarning={burnGuidance.items.length === 0 ? quotaWarning : null}
+            quotaWarning={warningCoveredByVisibleCards ? null : quotaWarning}
           />
 
           <HomeDashboardBurnGuidance guidance={burnGuidance} nowMs={effectiveNowMs} />

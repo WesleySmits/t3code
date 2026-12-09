@@ -99,6 +99,7 @@ export interface DashboardSnapshot {
 }
 
 export interface DashboardQuotaWarning {
+  readonly driver: string;
   readonly label: string;
   readonly windowLabel: string;
   readonly remainingPercent: number;
@@ -114,7 +115,6 @@ export type DashboardBurnRecommendation =
 export interface DashboardResetCreditSummary {
   readonly availableCount: number;
   readonly nextExpiresAtMs: number | null;
-  readonly label: string | null;
 }
 
 export interface DashboardQuotaBurnItem {
@@ -130,8 +130,11 @@ export interface DashboardQuotaBurnItem {
   readonly sessionRemainingPercent: number | null;
   readonly sessionResetAtMs: number | null;
   readonly resetCredits: DashboardResetCreditSummary | null;
+  readonly sessionResetCredits: DashboardResetCreditSummary | null;
   readonly recommendation: DashboardBurnRecommendation;
 }
+
+export const MAX_VISIBLE_BURN_CARDS = 4;
 
 export interface DashboardQuotaBurnGuidance {
   readonly items: readonly DashboardQuotaBurnItem[];
@@ -646,6 +649,7 @@ export function resolveHighestQuotaWarning(
         if (remaining > 20) continue;
         if (tightest === null || remaining < tightest.remainingPercent) {
           tightest = {
+            driver: provider.driver,
             label: provider.displayName ?? provider.driver,
             windowLabel: window.label,
             remainingPercent: remaining,
@@ -698,28 +702,47 @@ function isFableWindow(window: Pick<LimitPoolWindow, "id" | "label">): boolean {
   return /fable/i.test(window.id) || /fable/i.test(window.label);
 }
 
+function nextFutureResetAtMs(window: LimitPoolWindow, nowMs: number): number | null {
+  return window.resets.find((reset) => reset.at > nowMs)?.at ?? null;
+}
+
 function optionAppliesToWindow(
   optionLabel: string,
   window: Pick<LimitPoolWindow, "id" | "kind" | "label">,
+  isSharedWeeklyTarget: boolean,
+  sessionOnly: boolean,
 ): boolean {
   const lower = optionLabel.toLowerCase();
+  // Monthly spend caps are never refilled by rate-limit reset credits.
+  if (window.kind === "monthly") return false;
   if (isFableWindow(window)) {
     return lower.includes("fable");
   }
   if (window.kind === "session") {
-    return lower.includes("5-hour") || lower.includes("session") || lower.includes("full");
+    return (
+      lower.includes("5-hour") ||
+      lower.includes("session") ||
+      (!sessionOnly && lower.includes("full"))
+    );
   }
-  return !lower.includes("fable") && !lower.includes("5-hour") && !lower.includes("session");
+  if (window.kind === "weekly") {
+    if (!isSharedWeeklyTarget) return false;
+    return !lower.includes("fable") && !lower.includes("5-hour") && !lower.includes("session");
+  }
+  return false;
 }
 
 function resolveMatchingResetCredits(
   window: LimitPoolWindow,
-  isPrimaryFallbackWindow: boolean,
+  options: {
+    readonly isSharedWeeklyTarget: boolean;
+    readonly isPrimaryFallbackWindow: boolean;
+    readonly sessionOnly?: boolean;
+  },
   nowMs: number,
 ): DashboardResetCreditSummary | null {
   let availableCount = 0;
   let nextExpiresAtMs: number | null = null;
-  const labels = new Set<string>();
 
   for (const member of window.members) {
     const credits = member.account.limits.resetCredits;
@@ -727,11 +750,20 @@ function resolveMatchingResetCredits(
 
     if (credits.options && credits.options.length > 0) {
       for (const option of credits.options) {
-        if (option.availableCount <= 0 || !optionAppliesToWindow(option.label, window)) continue;
+        if (
+          option.availableCount <= 0 ||
+          !optionAppliesToWindow(
+            option.label,
+            window,
+            options.isSharedWeeklyTarget,
+            options.sessionOnly === true,
+          )
+        ) {
+          continue;
+        }
         const expiresMs = option.expiresAt ? Date.parse(option.expiresAt) : Number.NaN;
         if (Number.isFinite(expiresMs) && expiresMs <= nowMs) continue;
         availableCount += option.availableCount;
-        labels.add(option.label);
         if (Number.isFinite(expiresMs)) {
           nextExpiresAtMs =
             nextExpiresAtMs === null ? expiresMs : Math.min(nextExpiresAtMs, expiresMs);
@@ -740,7 +772,7 @@ function resolveMatchingResetCredits(
       continue;
     }
 
-    if (!isPrimaryFallbackWindow) continue;
+    if (!options.isPrimaryFallbackWindow) continue;
     const expiresMs = credits.nextExpiresAt ? Date.parse(credits.nextExpiresAt) : Number.NaN;
     if (Number.isFinite(expiresMs) && expiresMs <= nowMs) continue;
     availableCount += credits.availableCount;
@@ -753,7 +785,6 @@ function resolveMatchingResetCredits(
   return {
     availableCount,
     nextExpiresAtMs,
-    label: labels.size === 1 ? [...labels][0]! : null,
   };
 }
 
@@ -783,10 +814,20 @@ export function resolveQuotaBurnGuidance(
     const renewalWindows = windows.filter(
       (window) => window.kind === "weekly" || window.kind === "monthly",
     );
+    const weeklyWindows = windows.filter((window) => window.kind === "weekly");
     const sessionWindows = windows.filter((window) => window.kind === "session");
     const targetWindows = renewalWindows.length > 0 ? renewalWindows : windows;
-    const primaryFallbackWindowId =
-      (targetWindows.find((window) => !isFableWindow(window)) ?? targetWindows[0])?.id ?? null;
+
+    const sharedWeeklyWindow =
+      weeklyWindows.find((window) => window.id === "seven_day") ??
+      weeklyWindows.find((window) => !isFableWindow(window)) ??
+      null;
+    const sharedWeeklyTargetId = sharedWeeklyWindow?.id ?? null;
+    const sharedWeeklyExhausted =
+      pool.driver === "claudeAgent" &&
+      sharedWeeklyWindow !== null &&
+      sharedWeeklyWindow.id === "seven_day" &&
+      sharedWeeklyWindow.remainingPercent <= 20;
 
     for (const window of targetWindows) {
       const matchingSession =
@@ -807,18 +848,37 @@ export function resolveQuotaBurnGuidance(
         window.paceRemainingPercent !== null
           ? window.remainingPercent - window.paceRemainingPercent
           : null;
+      const isSharedWeeklyTarget = window.kind === "weekly" && window.id === sharedWeeklyTargetId;
       const resetCredits = resolveMatchingResetCredits(
         window,
-        window.id === primaryFallbackWindowId,
+        {
+          isSharedWeeklyTarget,
+          isPrimaryFallbackWindow: isSharedWeeklyTarget,
+        },
         nowMs,
       );
+      const sessionResetCredits =
+        matchingSession !== null && isSharedWeeklyTarget
+          ? resolveMatchingResetCredits(
+              matchingSession,
+              {
+                isSharedWeeklyTarget: false,
+                isPrimaryFallbackWindow: false,
+                sessionOnly: true,
+              },
+              nowMs,
+            )
+          : null;
       const urgentReset =
         resetCredits !== null &&
         resetCredits.nextExpiresAtMs !== null &&
         resetCredits.nextExpiresAtMs - nowMs <= RESET_CREDIT_URGENT_MS;
 
+      const blockedBySharedWeekly =
+        sharedWeeklyExhausted && window.kind === "weekly" && window.id !== sharedWeeklyWindow.id;
+
       let recommendation: DashboardBurnRecommendation;
-      if (window.remainingPercent <= 20) {
+      if (window.remainingPercent <= 20 || blockedBySharedWeekly) {
         recommendation = "conserve";
       } else if (tightSession !== null) {
         recommendation = "session_tight";
@@ -846,11 +906,12 @@ export function resolveQuotaBurnGuidance(
         remainingPercent: window.remainingPercent,
         paceRemainingPercent: window.paceRemainingPercent,
         surplusPercent,
-        nextResetAtMs: window.resets[0]?.at ?? null,
+        nextResetAtMs: nextFutureResetAtMs(window, nowMs),
         accountCount: window.members.length,
         sessionRemainingPercent: tightSession ? tightSession.remainingPercent : null,
-        sessionResetAtMs: tightSession ? (tightSession.resets[0]?.at ?? null) : null,
+        sessionResetAtMs: tightSession ? nextFutureResetAtMs(tightSession, nowMs) : null,
         resetCredits,
+        sessionResetCredits,
         recommendation,
       });
     }

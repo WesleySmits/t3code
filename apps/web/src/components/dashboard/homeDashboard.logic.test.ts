@@ -637,7 +637,12 @@ describe("resolveHighestQuotaWarning", () => {
       ]),
       new Set([ENV_LOCAL]),
     );
-    expect(warning).toEqual({ label: "Codex", windowLabel: "5h", remainingPercent: 14 });
+    expect(warning).toEqual({
+      driver: "codex",
+      label: "Codex",
+      windowLabel: "5h",
+      remainingPercent: 14,
+    });
   });
 });
 
@@ -808,6 +813,13 @@ describe("resolveQuotaBurnGuidance", () => {
                         expiresAt: isoAfterHours(120),
                       },
                       {
+                        creditId: "session-1",
+                        label: "5-hour reset",
+                        description: "Refills 5-hour limit.",
+                        availableCount: 1,
+                        expiresAt: isoAfterHours(20),
+                      },
+                      {
                         creditId: "expired-1",
                         label: "Weekly reset",
                         description: "Expired.",
@@ -818,6 +830,22 @@ describe("resolveQuotaBurnGuidance", () => {
                   },
                   windows: [
                     {
+                      id: "five_hour",
+                      kind: "session",
+                      label: "5h",
+                      usedPercent: 40,
+                      resetsAt: isoAfterHours(3),
+                      windowDurationMins: sessionMins,
+                    },
+                    {
+                      id: "seven_day",
+                      kind: "weekly",
+                      label: "Weekly",
+                      usedPercent: 30,
+                      resetsAt: isoAfterHours(48),
+                      windowDurationMins: weekMins,
+                    },
+                    {
                       id: "seven_day_fable",
                       kind: "weekly",
                       label: "Fable",
@@ -827,12 +855,12 @@ describe("resolveQuotaBurnGuidance", () => {
                       windowDurationMins: weekMins,
                     },
                     {
-                      id: "seven_day_opus",
-                      kind: "weekly",
-                      label: "Opus",
-                      usedPercent: 30,
-                      resetsAt: isoAfterHours(48),
-                      windowDurationMins: weekMins,
+                      id: "monthly_spend",
+                      kind: "monthly",
+                      label: "Monthly spend",
+                      usedPercent: 45,
+                      resetsAt: isoAfterHours(360),
+                      windowDurationMins: 30 * 24 * 60,
                     },
                   ],
                 },
@@ -850,11 +878,106 @@ describe("resolveQuotaBurnGuidance", () => {
         item.title,
         item.recommendation,
         item.resetCredits?.availableCount ?? 0,
-        item.resetCredits?.label ?? null,
+        item.sessionResetCredits?.availableCount ?? 0,
       ]),
     ).toEqual([
-      ["Claude · Fable", "burn", 2, "Fable reset"],
-      ["Claude · Opus", "burn", 1, "Weekly reset"],
+      ["Claude · Fable", "burn", 2, 0],
+      ["Claude", "burn", 1, 1],
+      ["Claude · Monthly spend", "on_pace", 0, 0],
+    ]);
+  });
+
+  it("applies shared weekly cap to model-specific buckets and picks the first future pooled reset", () => {
+    const presentations: LimitPresentations = new Map([
+      [
+        ENV_LOCAL,
+        {
+          entry: { target: { label: "MacBook" } },
+          serverConfig: {
+            providers: [
+              {
+                instanceId: ProviderInstanceId.make("claude-a"),
+                driver: ProviderDriverKind.make("claudeAgent"),
+                displayName: "Claude Code",
+                enabled: true,
+                installed: true,
+                status: "ready",
+                auth: { status: "authenticated", email: "a@example.com" },
+                usageLimits: {
+                  checkedAt: new Date(nowMs - 60_000).toISOString(),
+                  windows: [
+                    {
+                      id: "seven_day",
+                      kind: "weekly",
+                      label: "Weekly",
+                      usedPercent: 98,
+                      resetsAt: new Date(nowMs - 60_000).toISOString(),
+                      windowDurationMins: weekMins,
+                    },
+                    {
+                      id: "seven_day_fable",
+                      kind: "weekly",
+                      label: "Fable",
+                      usedPercent: 40,
+                      resetsAt: new Date(nowMs - 60_000).toISOString(),
+                      windowDurationMins: weekMins,
+                    },
+                  ],
+                },
+              } as unknown as ServerProvider,
+            ],
+          },
+        },
+      ],
+      [
+        ENV_VPS,
+        {
+          entry: { target: { label: "VPS" } },
+          serverConfig: {
+            providers: [
+              {
+                instanceId: ProviderInstanceId.make("claude-b"),
+                driver: ProviderDriverKind.make("claudeAgent"),
+                displayName: "Claude Code",
+                enabled: true,
+                installed: true,
+                status: "ready",
+                auth: { status: "authenticated", email: "b@example.com" },
+                usageLimits: {
+                  checkedAt: new Date(nowMs - 60_000).toISOString(),
+                  windows: [
+                    {
+                      id: "seven_day",
+                      kind: "weekly",
+                      label: "Weekly",
+                      usedPercent: 96,
+                      resetsAt: isoAfterHours(12),
+                      windowDurationMins: weekMins,
+                    },
+                    {
+                      id: "seven_day_fable",
+                      kind: "weekly",
+                      label: "Fable",
+                      usedPercent: 40,
+                      resetsAt: isoAfterHours(36),
+                      windowDurationMins: weekMins,
+                    },
+                  ],
+                },
+              } as unknown as ServerProvider,
+            ],
+          },
+        },
+      ],
+    ]);
+
+    const guidance = resolveQuotaBurnGuidance(presentations, nowMs);
+    expect(guidance.topPick).toBeNull();
+    expect(
+      guidance.items.map((item) => [item.title, item.recommendation, item.nextResetAtMs]),
+    ).toEqual([
+      ["Claude", "conserve", Date.parse(isoAfterHours(12))],
+      ["Claude · Fable", "conserve", Date.parse(isoAfterHours(36))],
     ]);
   });
 });

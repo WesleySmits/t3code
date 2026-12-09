@@ -6,10 +6,11 @@ import { ArrowUpRightIcon, FlameIcon, RotateCcwIcon } from "lucide-react";
 import { Badge } from "../ui/badge";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { barColor } from "../usage/UsageLimits";
-import type {
-  DashboardBurnRecommendation,
-  DashboardQuotaBurnGuidance,
-  DashboardQuotaBurnItem,
+import {
+  MAX_VISIBLE_BURN_CARDS,
+  type DashboardBurnRecommendation,
+  type DashboardQuotaBurnGuidance,
+  type DashboardQuotaBurnItem,
 } from "./homeDashboard.logic";
 
 type BadgeVariant = "success" | "info" | "secondary" | "warning" | "error";
@@ -82,6 +83,15 @@ function BurnQuotaCard({
     item.resetCredits?.nextExpiresAtMs != null &&
     item.resetCredits.nextExpiresAtMs > nowMs &&
     item.resetCredits.nextExpiresAtMs - nowMs <= URGENT_EXPIRY_MS;
+  const sessionCreditExpiresText = formatResetCountdown(
+    item.sessionResetCredits?.nextExpiresAtMs ?? null,
+    nowMs,
+    m,
+  );
+  const sessionCreditExpiringSoon =
+    item.sessionResetCredits?.nextExpiresAtMs != null &&
+    item.sessionResetCredits.nextExpiresAtMs > nowMs &&
+    item.sessionResetCredits.nextExpiresAtMs - nowMs <= URGENT_EXPIRY_MS;
   const paceTick =
     item.paceRemainingPercent !== null
       ? Math.max(2, Math.min(98, item.paceRemainingPercent))
@@ -183,32 +193,65 @@ function BurnQuotaCard({
         </span>
       </div>
 
-      {item.resetCredits ? (
-        <div
-          className={
-            creditExpiringSoon
-              ? "flex items-center justify-between gap-2 border-t border-border/50 pt-1.5 text-2xs tabular-nums text-warning-foreground"
-              : "flex items-center justify-between gap-2 border-t border-border/50 pt-1.5 text-2xs tabular-nums text-muted-foreground"
-          }
-        >
-          <span className="inline-flex min-w-0 items-center gap-1 font-medium">
-            <RotateCcwIcon className="size-3 shrink-0" />
-            <span className="truncate">
-              {item.resetCredits.availableCount === 1 ? (
-                <T>1 reset available</T>
-              ) : (
-                <T>
-                  <Var>{item.resetCredits.availableCount}</Var> resets available
-                </T>
-              )}
-            </span>
-          </span>
-          {creditExpiresText ? (
-            <span className="shrink-0">
-              <T>
-                exp. <Var>{creditExpiresText}</Var>
-              </T>
-            </span>
+      {item.resetCredits || item.sessionResetCredits ? (
+        <div className="flex flex-col gap-1 border-t border-border/50 pt-1.5 text-2xs tabular-nums">
+          {item.resetCredits ? (
+            <div
+              className={
+                creditExpiringSoon
+                  ? "flex items-center justify-between gap-2 text-warning-foreground"
+                  : "flex items-center justify-between gap-2 text-muted-foreground"
+              }
+            >
+              <span className="inline-flex min-w-0 items-center gap-1 font-medium">
+                <RotateCcwIcon className="size-3 shrink-0" />
+                <span className="truncate">
+                  {item.resetCredits.availableCount === 1 ? (
+                    <T>1 reset available</T>
+                  ) : (
+                    <T>
+                      <Var>{item.resetCredits.availableCount}</Var> resets available
+                    </T>
+                  )}
+                </span>
+              </span>
+              {creditExpiresText ? (
+                <span className="shrink-0">
+                  <T>
+                    exp. <Var>{creditExpiresText}</Var>
+                  </T>
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+          {item.sessionResetCredits ? (
+            <div
+              className={
+                sessionCreditExpiringSoon
+                  ? "flex items-center justify-between gap-2 text-warning-foreground"
+                  : "flex items-center justify-between gap-2 text-muted-foreground"
+              }
+            >
+              <span className="inline-flex min-w-0 items-center gap-1 font-medium">
+                <RotateCcwIcon className="size-3 shrink-0" />
+                <span className="truncate">
+                  {item.sessionResetCredits.availableCount === 1 ? (
+                    <T>1 5h reset</T>
+                  ) : (
+                    <T>
+                      <Var>{item.sessionResetCredits.availableCount}</Var> 5h resets
+                    </T>
+                  )}
+                </span>
+              </span>
+              {sessionCreditExpiresText ? (
+                <span className="shrink-0">
+                  <T>
+                    exp. <Var>{sessionCreditExpiresText}</Var>
+                  </T>
+                </span>
+              ) : null}
+            </div>
           ) : null}
         </div>
       ) : null}
@@ -301,7 +344,7 @@ export function HomeDashboardBurnGuidance({
       </div>
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {guidance.items.slice(0, 4).map((item) => (
+        {guidance.items.slice(0, MAX_VISIBLE_BURN_CARDS).map((item) => (
           <BurnQuotaCard key={item.id} item={item} nowMs={nowMs} />
         ))}
       </div>
