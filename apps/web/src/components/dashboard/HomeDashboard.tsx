@@ -307,7 +307,10 @@ export function HomeDashboard() {
   const gt = useGT();
   const locale = useLocale();
   const navigate = useNavigate();
-  const nowIso = useNowMinute();
+  const rawNowIso = useNowMinute();
+  // minuteTick truncates UTC ISO strings to `YYYY-MM-DDTHH:mm` without a `Z` suffix;
+  // append `Z` so Date.parse interprets it as UTC instead of local wall time.
+  const nowIso = rawNowIso.length === 16 ? `${rawNowIso}:00.000Z` : rawNowIso;
   const todayKey = localCalendarDay(nowIso);
   // useUsage compares its window input by reference during render, so retain one object per day.
   const [usageWindowState, setUsageWindowState] = useState(() => ({
