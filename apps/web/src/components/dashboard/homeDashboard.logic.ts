@@ -1,63 +1,121 @@
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import {
+  resolveThreadConnectionStatus,
   resolveThreadWorkingStartedAt,
+  type EnvironmentProject,
   type EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/models";
+import { filterVisibleThreadListThreads } from "@t3tools/client-runtime/state/thread-list";
 import {
   effectiveSnoozed,
   hasUnseenRunFailure,
+  isThreadWokeUnseen,
+  threadWokeAt,
 } from "@t3tools/client-runtime/state/thread-settled";
 import { hasUnseenCompletion } from "@t3tools/client-runtime/state/thread-status";
+import type {
+  EnvironmentId,
+  ServerProviderUsageWindow,
+  ThreadPullRequestLink,
+} from "@t3tools/contracts";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
+import { remainingPercent } from "@t3tools/shared/usageLimits";
 
 import { isLatestRunSettled } from "../../session-logic";
 import { resolveThreadLastVisitedAt } from "../Sidebar.logic";
 
-export type DashboardAttentionKind =
+export type DashboardDecisionKind =
   | "approval"
   | "input"
   | "guest"
   | "plan"
   | "limited"
   | "failed"
-  | "completed";
+  | "woke";
 
-export type DashboardRunningKind = "working" | "starting" | "waiting";
+export type DashboardAttentionKind = DashboardDecisionKind | "completed";
+
+export type DashboardRunningStage =
+  | "starting"
+  | "working"
+  | "waiting_subagents"
+  | "waiting_thread"
+  | "waiting_background"
+  | "remote";
+
+export type DashboardPrBadgeTone = "error" | "warning" | "success" | "secondary";
+
+export interface DashboardPrSummary {
+  readonly number: number;
+  readonly url: string;
+  readonly state:
+    | "conflicts"
+    | "ci_failed"
+    | "changes_requested"
+    | "approved"
+    | "ci_passed"
+    | "draft"
+    | "open";
+  readonly tone: DashboardPrBadgeTone;
+}
 
 export interface DashboardAttentionItem {
   readonly thread: EnvironmentThreadShell;
   readonly kind: DashboardAttentionKind;
-  readonly activityAt: string;
+  readonly activityAt: string | null;
+  readonly isNew: boolean;
+  readonly reasonText: string | null;
+  readonly isErrorReason: boolean;
+  readonly prSummary: DashboardPrSummary | null;
 }
 
 export interface DashboardRunningItem {
   readonly thread: EnvironmentThreadShell;
-  readonly kind: DashboardRunningKind;
+  readonly stage: DashboardRunningStage;
+  readonly stageDetail: string | null;
   readonly startedAt: string | null;
-}
-
-export interface DashboardDailyActivity {
-  readonly completedToday: number;
-  readonly settledToday: number;
-  readonly createdToday: number;
-  readonly runningSubagents: number;
+  readonly isLive: boolean;
+  readonly connectionLabel: "offline" | "reconnecting" | "connecting" | "syncing" | null;
+  readonly sameCheckoutCount: number;
 }
 
 export interface DashboardSnapshot {
-  readonly attention: readonly DashboardAttentionItem[];
+  readonly decisions: readonly DashboardAttentionItem[];
+  readonly unread: readonly DashboardAttentionItem[];
   readonly running: readonly DashboardRunningItem[];
-  readonly dailyActivity: DashboardDailyActivity;
+  readonly staleRunning: readonly DashboardRunningItem[];
+  readonly runningSubagents: number;
 }
 
-const ATTENTION_PRIORITY: Record<DashboardAttentionKind, number> = {
+export interface DashboardQuotaWarning {
+  readonly label: string;
+  readonly windowLabel: string;
+  readonly remainingPercent: number;
+}
+
+const DECISION_PRIORITY: Record<DashboardDecisionKind, number> = {
   approval: 0,
   input: 1,
   guest: 2,
-  plan: 3,
-  limited: 4,
-  failed: 5,
-  completed: 6,
+  limited: 3,
+  failed: 4,
+  plan: 5,
+  woke: 6,
 };
+
+function parseTimestamp(iso: string | null | undefined): number {
+  if (!iso) return 0;
+  const ms = Date.parse(iso);
+  return Number.isNaN(ms) ? 0 : ms;
+}
+
+function compactText(value: string | null | undefined, maxLength = 120): string | null {
+  if (!value) return null;
+  const normalized = value.replace(/\s+/g, " ").trim();
+  if (!normalized) return null;
+  if (normalized.length <= maxLength) return normalized;
+  return `${normalized.slice(0, maxLength - 1).trimEnd()}…`;
+}
 
 export function localCalendarDay(iso: string | null | undefined): string | null {
   if (!iso) return null;
@@ -69,49 +127,180 @@ export function localCalendarDay(iso: string | null | undefined): string | null 
   return `${year}-${month}-${day}`;
 }
 
-function resolveRunningKind(thread: EnvironmentThreadShell): DashboardRunningKind | null {
+export function extractDashboardPrSummary(
+  pullRequests: ReadonlyArray<ThreadPullRequestLink> | undefined,
+): DashboardPrSummary | null {
+  if (!pullRequests || pullRequests.length === 0) return null;
+  // Prefer open or actively watched PRs over already merged/closed ones.
+  const openOrWatched = pullRequests.filter(
+    (link) => link.watch !== undefined || link.snapshot?.state === "open",
+  );
+  const candidate = openOrWatched.at(-1) ?? null;
+  if (!candidate) return null;
+
+  const { snapshot, watch } = candidate;
   if (
-    thread.remoteWorking ||
-    (thread.runtime?.status === "running" && thread.blockedOnThreadWait !== true) ||
-    thread.runtime?.status === "waiting"
+    watch?.conflicting ||
+    snapshot?.mergeability === "conflicting" ||
+    watch?.rebaseRequired ||
+    snapshot?.rebaseRequired
   ) {
-    return "working";
+    return {
+      number: candidate.number,
+      url: candidate.url,
+      state: "conflicts",
+      tone: "warning",
+    };
   }
-  if (
-    thread.runtime?.status === "preparing" ||
-    thread.runtime?.status === "starting" ||
-    thread.runtime?.status === "queued"
-  ) {
-    return "starting";
+  if ((watch?.failedChecks.length ?? 0) > 0 || snapshot?.checksState === "failing") {
+    return {
+      number: candidate.number,
+      url: candidate.url,
+      state: "ci_failed",
+      tone: "error",
+    };
   }
-  if (
-    (thread.runtime?.status === "running" && thread.blockedOnThreadWait === true) ||
-    backgroundWorkHoldsCompletion(thread.pendingBackgroundTasks ?? [])
-  ) {
-    return "waiting";
+  if (snapshot?.reviewDecision === "changes-requested") {
+    return {
+      number: candidate.number,
+      url: candidate.url,
+      state: "changes_requested",
+      tone: "warning",
+    };
+  }
+  if (snapshot?.reviewDecision === "approved") {
+    return {
+      number: candidate.number,
+      url: candidate.url,
+      state: "approved",
+      tone: "success",
+    };
+  }
+  if (watch?.passed || snapshot?.checksState === "passing") {
+    return {
+      number: candidate.number,
+      url: candidate.url,
+      state: "ci_passed",
+      tone: "success",
+    };
+  }
+  if (snapshot?.isDraft) {
+    return {
+      number: candidate.number,
+      url: candidate.url,
+      state: "draft",
+      tone: "secondary",
+    };
+  }
+  return {
+    number: candidate.number,
+    url: candidate.url,
+    state: "open",
+    tone: "secondary",
+  };
+}
+
+function resolveRunningStage(
+  thread: EnvironmentThreadShell,
+): { readonly stage: DashboardRunningStage; readonly detail: string | null } | null {
+  const status = thread.runtime?.status;
+  if (status === "preparing" || status === "starting" || status === "queued") {
+    return { stage: "starting", detail: null };
+  }
+  if (status === "running" && thread.blockedOnThreadWait === true) {
+    return { stage: "waiting_thread", detail: null };
+  }
+  if (status === "running" || status === "waiting") {
+    if ((thread.runningSubagentCount ?? 0) > 0 && status === "waiting") {
+      return { stage: "waiting_subagents", detail: null };
+    }
+    return { stage: "working", detail: null };
+  }
+  if (thread.remoteWorking) {
+    return { stage: "remote", detail: null };
+  }
+  if (backgroundWorkHoldsCompletion(thread.pendingBackgroundTasks ?? [])) {
+    if ((thread.runningSubagentCount ?? 0) > 0) {
+      return { stage: "waiting_subagents", detail: null };
+    }
+    const firstDescription = compactText(thread.pendingBackgroundTasks?.[0]?.description, 80);
+    return { stage: "waiting_background", detail: firstDescription };
   }
   return null;
+}
+
+function resolveAttentionReason(
+  thread: EnvironmentThreadShell,
+  kind: DashboardAttentionKind,
+): { readonly text: string | null; readonly isError: boolean } {
+  if (kind === "failed" || kind === "limited") {
+    return {
+      text: compactText(thread.runtime?.lastError, 110),
+      isError: true,
+    };
+  }
+  const latestMessage = compactText(thread.source?.latestVisibleMessage?.text, 110);
+  if (kind === "completed" || kind === "plan" || kind === "input" || kind === "woke") {
+    return { text: latestMessage, isError: false };
+  }
+  return { text: null, isError: false };
+}
+
+function resolveAttentionActivityAt(
+  thread: EnvironmentThreadShell,
+  kind: DashboardAttentionKind,
+  wokeAt: string | null,
+): string | null {
+  switch (kind) {
+    case "input":
+      return thread.pendingUserInputAt ?? thread.runtime?.updatedAt ?? thread.updatedAt;
+    case "approval":
+    case "guest":
+      return thread.runtime?.updatedAt ?? thread.updatedAt;
+    case "failed":
+    case "limited":
+      return (
+        thread.latestRun?.completedAt ??
+        thread.latestRun?.startedAt ??
+        thread.runtime?.updatedAt ??
+        thread.updatedAt
+      );
+    case "plan":
+    case "completed":
+      return thread.latestRun?.completedAt ?? thread.updatedAt;
+    case "woke":
+      return wokeAt ?? thread.updatedAt;
+  }
 }
 
 function resolveAttentionKind(
   thread: EnvironmentThreadShell,
   lastVisitedAt: string | undefined,
   nowIso: string,
+  wokeAt: string | null,
 ): DashboardAttentionKind | null {
   if (thread.hasPendingApprovals || thread.pendingSubagentRequest === "approval") {
     return "approval";
   }
-  if (thread.hasPendingUserInput || thread.pendingSubagentRequest === "user_input") {
+  const isSnoozed = effectiveSnoozed(thread, { now: nowIso });
+  if (
+    !isSnoozed &&
+    (thread.hasPendingUserInput || thread.pendingSubagentRequest === "user_input")
+  ) {
     return "input";
   }
   if ((thread.pendingGuestMessageCount ?? 0) > 0) {
     return "guest";
   }
-  if (thread.settledOverride === "settled" || effectiveSnoozed(thread, { now: nowIso })) {
+  if (thread.settledOverride === "settled" || isSnoozed) {
     return null;
   }
   if (hasUnseenRunFailure({ ...thread, lastVisitedAt })) {
     return thread.runtime?.lastErrorClass === "usage_limit" ? "limited" : "failed";
+  }
+  // Background work holds completion: never surface Plan Ready or Unread while subagents/tasks run.
+  if (backgroundWorkHoldsCompletion(thread.pendingBackgroundTasks ?? [])) {
+    return null;
   }
   const hasPlanReady =
     !thread.hasPendingUserInput &&
@@ -121,110 +310,231 @@ function resolveAttentionKind(
   if (hasPlanReady) {
     return "plan";
   }
+  if (
+    isThreadWokeUnseen({
+      wokeAt,
+      settled: false,
+      lastVisitedAt,
+      latestRunCompletedAt: thread.latestRun?.completedAt ?? null,
+    })
+  ) {
+    return "woke";
+  }
   if (hasUnseenCompletion({ latestRun: thread.latestRun, lastVisitedAt })) {
     return "completed";
   }
   return null;
 }
 
-function parseTimestamp(iso: string | null | undefined): number {
-  if (!iso) return 0;
-  const ms = Date.parse(iso);
-  return Number.isNaN(ms) ? 0 : ms;
+function isBlockingUserDecision(thread: EnvironmentThreadShell, nowIso: string): boolean {
+  if (thread.hasPendingApprovals || thread.pendingSubagentRequest === "approval") return true;
+  if (
+    !effectiveSnoozed(thread, { now: nowIso }) &&
+    (thread.hasPendingUserInput || thread.pendingSubagentRequest === "user_input") &&
+    thread.source?.pendingRuntimeRequest?.blocking !== false
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function threadCheckoutKey(
+  thread: EnvironmentThreadShell,
+  projectByKey: ReadonlyMap<string, EnvironmentProject>,
+): string | null {
+  const root =
+    thread.worktreePath ??
+    projectByKey.get(`${thread.environmentId}:${thread.projectId}`)?.workspaceRoot ??
+    null;
+  if (!root) return null;
+  return `${thread.environmentId}:${root}`;
 }
 
 export function classifyDashboardThreads(input: {
   readonly threads: readonly EnvironmentThreadShell[];
+  readonly projects: readonly EnvironmentProject[];
   readonly localLastVisitedAtById: Readonly<Record<string, string | undefined>>;
   readonly delegatedUnderParent: ReadonlySet<string>;
+  readonly liveShellEnvironmentIds: ReadonlySet<EnvironmentId>;
+  readonly environmentFilter: EnvironmentId | null;
   readonly nowIso: string;
+  readonly lastDashboardVisitMs: number;
 }): DashboardSnapshot {
-  const todayDay = localCalendarDay(input.nowIso);
-  const attention: DashboardAttentionItem[] = [];
-  const running: DashboardRunningItem[] = [];
-  let completedToday = 0;
-  let settledToday = 0;
-  let createdToday = 0;
+  const visibleThreads = filterVisibleThreadListThreads(input.threads, {
+    delegatedUnderParent: input.delegatedUnderParent,
+    environmentId: input.environmentFilter,
+  });
+
+  const projectByKey = new Map<string, EnvironmentProject>();
+  for (const project of input.projects) {
+    projectByKey.set(`${project.environmentId}:${project.id}`, project);
+  }
+
+  const decisions: DashboardAttentionItem[] = [];
+  const unread: DashboardAttentionItem[] = [];
+  const rawLiveRunning: Array<{
+    readonly thread: EnvironmentThreadShell;
+    readonly stage: DashboardRunningStage;
+    readonly stageDetail: string | null;
+    readonly startedAt: string | null;
+    readonly checkoutKey: string | null;
+  }> = [];
+  const staleRunning: DashboardRunningItem[] = [];
   let runningSubagents = 0;
 
-  for (const thread of input.threads) {
-    if (thread.archivedAt !== null) continue;
+  for (const thread of visibleThreads) {
     const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
-    if (input.delegatedUnderParent.has(key)) continue;
-
-    if (todayDay !== null) {
-      if (
-        thread.latestRun?.status === "completed" &&
-        localCalendarDay(thread.latestRun.completedAt) === todayDay
-      ) {
-        completedToday += 1;
-      }
-      if (localCalendarDay(thread.settledAt) === todayDay) {
-        settledToday += 1;
-      }
-      if (localCalendarDay(thread.createdAt) === todayDay) {
-        createdToday += 1;
-      }
-    }
-
     const lastVisitedAt = resolveThreadLastVisitedAt(
       thread.lastVisitedAt,
       input.localLastVisitedAtById[key],
     );
-    const attentionKind = resolveAttentionKind(thread, lastVisitedAt, input.nowIso);
+    const wokeAt = threadWokeAt(thread, { now: input.nowIso });
+    const attentionKind = resolveAttentionKind(thread, lastVisitedAt, input.nowIso, wokeAt);
+
     if (attentionKind !== null) {
-      attention.push({
+      const activityAt = resolveAttentionActivityAt(thread, attentionKind, wokeAt);
+      const reason = resolveAttentionReason(thread, attentionKind);
+      const item: DashboardAttentionItem = {
         thread,
         kind: attentionKind,
-        activityAt:
-          thread.pendingUserInputAt ??
-          thread.latestRun?.completedAt ??
-          thread.runtime?.updatedAt ??
-          thread.updatedAt,
-      });
-      continue;
+        activityAt,
+        isNew:
+          input.lastDashboardVisitMs > 0 && parseTimestamp(activityAt) > input.lastDashboardVisitMs,
+        reasonText: reason.text,
+        isErrorReason: reason.isError,
+        prSummary: extractDashboardPrSummary(thread.pullRequests),
+      };
+      if (attentionKind === "completed") {
+        unread.push(item);
+      } else {
+        decisions.push(item);
+      }
     }
 
-    const runningKind = resolveRunningKind(thread);
-    if (runningKind !== null) {
+    // Derive running state independently so non-blocking attention does not hide live work.
+    if (isBlockingUserDecision(thread, input.nowIso)) continue;
+    const runningInfo = resolveRunningStage(thread);
+    if (runningInfo === null) continue;
+
+    const connectionStatus = resolveThreadConnectionStatus(thread);
+    const shellIsLive = input.liveShellEnvironmentIds.has(thread.environmentId);
+    const startedAt = resolveThreadWorkingStartedAt(thread);
+
+    if (connectionStatus === null && shellIsLive) {
       runningSubagents += thread.runningSubagentCount ?? 0;
-      running.push({
+      rawLiveRunning.push({
         thread,
-        kind: runningKind,
-        startedAt: resolveThreadWorkingStartedAt(thread),
+        stage: runningInfo.stage,
+        stageDetail: runningInfo.detail,
+        startedAt,
+        checkoutKey: threadCheckoutKey(thread, projectByKey),
+      });
+    } else {
+      staleRunning.push({
+        thread,
+        stage: runningInfo.stage,
+        stageDetail: runningInfo.detail,
+        startedAt,
+        isLive: false,
+        connectionLabel: connectionStatus ?? "syncing",
+        sameCheckoutCount: 0,
       });
     }
   }
 
-  attention.sort((left, right) => {
-    const priorityDiff = ATTENTION_PRIORITY[left.kind] - ATTENTION_PRIORITY[right.kind];
-    if (priorityDiff !== 0) return priorityDiff;
+  const checkoutCounts = new Map<string, number>();
+  for (const entry of rawLiveRunning) {
+    if (entry.checkoutKey === null) continue;
+    checkoutCounts.set(entry.checkoutKey, (checkoutCounts.get(entry.checkoutKey) ?? 0) + 1);
+  }
+
+  const running: DashboardRunningItem[] = rawLiveRunning.map((entry) => ({
+    thread: entry.thread,
+    stage: entry.stage,
+    stageDetail: entry.stageDetail,
+    startedAt: entry.startedAt,
+    isLive: true,
+    connectionLabel: null,
+    sameCheckoutCount:
+      entry.checkoutKey === null
+        ? 0
+        : Math.max(0, (checkoutCounts.get(entry.checkoutKey) ?? 1) - 1),
+  }));
+
+  decisions.sort((left, right) => {
+    const leftPriority = DECISION_PRIORITY[left.kind as DashboardDecisionKind];
+    const rightPriority = DECISION_PRIORITY[right.kind as DashboardDecisionKind];
+    if (leftPriority !== rightPriority) return leftPriority - rightPriority;
     return parseTimestamp(right.activityAt) - parseTimestamp(left.activityAt);
   });
 
-  running.sort((left, right) => {
-    const rightTime = parseTimestamp(right.startedAt ?? right.thread.updatedAt);
-    const leftTime = parseTimestamp(left.startedAt ?? left.thread.updatedAt);
-    return rightTime - leftTime;
-  });
+  unread.sort((left, right) => parseTimestamp(right.activityAt) - parseTimestamp(left.activityAt));
+
+  // Oldest known start first so long-running work surfaces at the top.
+  const compareRunningOldestFirst = (left: DashboardRunningItem, right: DashboardRunningItem) => {
+    const leftMs = parseTimestamp(left.startedAt);
+    const rightMs = parseTimestamp(right.startedAt);
+    if (leftMs > 0 && rightMs > 0) return leftMs - rightMs;
+    if (leftMs > 0) return -1;
+    if (rightMs > 0) return 1;
+    return parseTimestamp(right.thread.updatedAt) - parseTimestamp(left.thread.updatedAt);
+  };
+
+  running.sort(compareRunningOldestFirst);
+  staleRunning.sort(compareRunningOldestFirst);
 
   return {
-    attention,
+    decisions,
+    unread,
     running,
-    dailyActivity: {
-      completedToday,
-      settledToday,
-      createdToday,
-      runningSubagents,
-    },
+    staleRunning,
+    runningSubagents,
   };
+}
+
+export function resolveHighestQuotaWarning(
+  providersByEnvironment: ReadonlyMap<
+    EnvironmentId,
+    ReadonlyArray<{
+      readonly displayName?: string | undefined;
+      readonly driver: string;
+      readonly usageLimits?:
+        | {
+            readonly windows?: ReadonlyArray<ServerProviderUsageWindow> | undefined;
+          }
+        | null
+        | undefined;
+    }>
+  >,
+  connectedEnvironmentIds: ReadonlySet<EnvironmentId>,
+): DashboardQuotaWarning | null {
+  let tightest: DashboardQuotaWarning | null = null;
+  for (const [environmentId, providers] of providersByEnvironment) {
+    if (!connectedEnvironmentIds.has(environmentId)) continue;
+    for (const provider of providers) {
+      const windows = provider.usageLimits?.windows;
+      if (!windows || windows.length === 0) continue;
+      for (const window of windows) {
+        const remaining = remainingPercent(window);
+        if (remaining > 20) continue;
+        if (tightest === null || remaining < tightest.remainingPercent) {
+          tightest = {
+            label: provider.displayName ?? provider.driver,
+            windowLabel: window.label,
+            remainingPercent: remaining,
+          };
+        }
+      }
+    }
+  }
+  return tightest;
 }
 
 export function formatCompactDuration(
   iso: string | null | undefined,
   nowMs: number,
 ): string | null {
-  if (!iso) return null;
+  if (!iso || Number.isNaN(nowMs)) return null;
   const startMs = Date.parse(iso);
   if (Number.isNaN(startMs)) return null;
   const diffSeconds = Math.max(0, Math.floor((nowMs - startMs) / 1000));

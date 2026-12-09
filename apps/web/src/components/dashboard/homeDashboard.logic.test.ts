@@ -1,172 +1,401 @@
-import { EnvironmentId, ProjectId, ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import { presentThreadShell } from "@t3tools/client-runtime/state/shell";
+import type {
+  EnvironmentProject,
+  EnvironmentThreadShell,
+} from "@t3tools/client-runtime/state/models";
+import {
+  EnvironmentId,
+  ProjectId,
+  ProviderInstanceId,
+  RunId,
+  ThreadId,
+  TrimmedNonEmptyString,
+  type ThreadPullRequestLink,
+} from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
-import { classifyDashboardThreads, formatCompactDuration } from "./homeDashboard.logic";
+import {
+  classifyDashboardThreads,
+  extractDashboardPrSummary,
+  formatCompactDuration,
+  resolveHighestQuotaWarning,
+} from "./homeDashboard.logic";
+
+const ENV_LOCAL = EnvironmentId.make("env-local");
+const ENV_VPS = EnvironmentId.make("env-vps");
+
+function makeProject(
+  id: string,
+  workspaceRoot: string,
+  environmentId: EnvironmentId = ENV_LOCAL,
+): EnvironmentProject {
+  return {
+    id: ProjectId.make(id),
+    environmentId,
+    title: TrimmedNonEmptyString.make(id),
+    workspaceRoot: TrimmedNonEmptyString.make(workspaceRoot),
+    repositoryIdentity: null,
+    defaultModelSelection: null,
+    createdAt: "2026-12-08T08:00:00.000Z",
+    updatedAt: "2026-12-08T10:00:00.000Z",
+    scripts: [],
+  };
+}
 
 function makeThread(
   id: string,
   overrides: Partial<EnvironmentThreadShell> = {},
 ): EnvironmentThreadShell {
-  return {
-    environmentId: EnvironmentId.make("env-local"),
-    id: ThreadId.make(id),
-    projectId: ProjectId.make("proj-1"),
-    title: `Thread ${id}`,
+  const threadId = ThreadId.make(id);
+  const environmentId = overrides.environmentId ?? ENV_LOCAL;
+  const projectId = overrides.projectId ?? ProjectId.make("proj-1");
+  const shell = presentThreadShell(environmentId, {
+    id: threadId,
+    projectId,
+    title: overrides.title ?? `Thread ${id}`,
     providerInstanceId: ProviderInstanceId.make("codex"),
-    modelSelection: null,
+    modelSelection: {
+      instanceId: ProviderInstanceId.make("codex"),
+      model: TrimmedNonEmptyString.make("gpt-5.4"),
+    },
     runtimeMode: "full-access",
-    interactionMode: "default",
-    branch: null,
-    worktreePath: null,
-    lineage: null,
-    forkedFrom: null,
-    linkOrigin: null,
-    delegatedFrom: null,
-    handoff: null,
-    workflowRun: null,
+    interactionMode: overrides.interactionMode ?? "default",
+    branch: overrides.branch ?? null,
+    worktreePath: overrides.worktreePath ?? null,
     activeProviderThreadId: null,
-    latestRun: null,
-    runtime: null,
+    lineage: overrides.lineage ?? {
+      rootThreadId: threadId,
+      parentThreadId: null,
+      relationshipToParent: null,
+    },
+    forkedFrom: null,
+    createdBy: "user",
+    creationSource: "web",
+    latestRunId: overrides.latestRun?.runId ?? null,
+    activeRunId: overrides.runtime?.activeRunId ?? null,
+    status: overrides.runtime?.status ?? "idle",
+    pendingRuntimeRequest: null,
+    latestVisibleMessage: null,
     latestUserMessageAt: null,
-    hasPendingApprovals: false,
-    hasPendingUserInput: false,
-    hasActionableProposedPlan: false,
+    hasActionableProposedPlan: overrides.hasActionableProposedPlan ?? false,
+    itemCount: 2,
+    visibleItemCount: 2,
+    createdAt: DateTime.makeUnsafe("2026-12-08T09:00:00.000Z"),
+    updatedAt: DateTime.makeUnsafe("2026-12-08T10:00:00.000Z"),
+    archivedAt: overrides.archivedAt ? DateTime.makeUnsafe(overrides.archivedAt) : null,
+    settledOverride: overrides.settledOverride ?? null,
+    settledAt: overrides.settledAt ? DateTime.makeUnsafe(overrides.settledAt) : null,
+    deletedAt: null,
+  });
+
+  return {
+    ...shell,
+    runtime: null,
+    latestRun: null,
     pendingBackgroundTasks: [],
-    providerInstanceHistory: [],
-    goal: null,
-    itemCount: 1,
-    visibleItemCount: 1,
-    createdAt: "2026-12-07T10:00:00.000Z",
-    updatedAt: "2026-12-08T10:00:00.000Z",
-    archivedAt: null,
-    settledOverride: null,
-    settledAt: null,
-    unsettledAt: null,
-    snoozedUntil: null,
-    snoozedAt: null,
-    pinnedAt: null,
     lastVisitedAt: "2026-12-08T09:00:00.000Z",
     ...overrides,
-  } as EnvironmentThreadShell;
+  };
 }
 
 describe("classifyDashboardThreads", () => {
   const nowIso = "2026-12-08T12:00:00.000Z";
+  const projects = [
+    makeProject("proj-1", "/repo/saas-api", ENV_LOCAL),
+    makeProject("proj-2", "/repo/infra", ENV_VPS),
+  ];
 
-  it("ranks waiting-on-you items by urgency ahead of running items", () => {
+  it("separates decisions from unread, ranks urgency, and marks items newer than last visit", () => {
     const approvalThread = makeThread("t-approval", {
       hasPendingApprovals: true,
       runtime: {
         status: "running",
         activeRunId: RunId.make("r-1"),
         providerInstanceId: ProviderInstanceId.make("codex"),
-        providerName: "Codex",
+        providerName: null,
         lastError: null,
-        updatedAt: "2026-12-08T11:50:00.000Z",
+        updatedAt: "2026-12-08T11:55:00.000Z",
       },
     });
-    const inputThread = makeThread("t-input", {
-      hasPendingUserInput: true,
-      updatedAt: "2026-12-08T11:55:00.000Z",
-    });
-    const completedThread = makeThread("t-done", {
+    const failedThread = makeThread("t-failed", {
+      runtime: {
+        status: "failed",
+        activeRunId: null,
+        providerInstanceId: ProviderInstanceId.make("codex"),
+        providerName: null,
+        lastError: "ECONNREFUSED 10.0.0.1:6379",
+        updatedAt: "2026-12-08T11:40:00.000Z",
+      },
       latestRun: {
-        runId: RunId.make("r-2"),
-        status: "completed",
-        requestedAt: "2026-12-08T11:30:00.000Z",
-        startedAt: "2026-12-08T11:31:00.000Z",
+        runId: RunId.make("r-f"),
+        status: "failed",
+        requestedAt: "2026-12-08T11:35:00.000Z",
+        startedAt: "2026-12-08T11:36:00.000Z",
         completedAt: "2026-12-08T11:40:00.000Z",
+        assistantMessageId: null,
+      },
+    });
+    const unreadThread = makeThread("t-unread", {
+      latestRun: {
+        runId: RunId.make("r-u"),
+        status: "completed",
+        requestedAt: "2026-12-08T11:20:00.000Z",
+        startedAt: "2026-12-08T11:21:00.000Z",
+        completedAt: "2026-12-08T11:30:00.000Z",
         assistantMessageId: null,
       },
       lastVisitedAt: "2026-12-08T11:00:00.000Z",
     });
-    const workingThread = makeThread("t-working", {
+
+    const result = classifyDashboardThreads({
+      threads: [unreadThread, failedThread, approvalThread],
+      projects,
+      localLastVisitedAtById: {},
+      delegatedUnderParent: new Set(),
+      liveShellEnvironmentIds: new Set([ENV_LOCAL]),
+      environmentFilter: null,
+      nowIso,
+      lastDashboardVisitMs: Date.parse("2026-12-08T11:50:00.000Z"),
+    });
+
+    expect(result.decisions.map((item) => [item.thread.id, item.kind, item.isNew])).toEqual([
+      ["t-approval", "approval", true],
+      ["t-failed", "failed", false],
+    ]);
+    expect(result.decisions[1]?.reasonText).toBe("ECONNREFUSED 10.0.0.1:6379");
+    expect(result.unread.map((item) => [item.thread.id, item.kind])).toEqual([
+      ["t-unread", "completed"],
+    ]);
+  });
+
+  it("keeps threads with active background work out of unread and routes offline runs to staleRunning", () => {
+    const swarmHoldingThread = makeThread("t-swarm", {
       runningSubagentCount: 2,
+      pendingBackgroundTasks: [
+        {
+          taskId: "bg-1",
+          kind: "subagent",
+          description: "Reviewing diff",
+          startedAt: "2026-12-08T11:45:00.000Z",
+        } as unknown as EnvironmentThreadShell["pendingBackgroundTasks"][number],
+      ],
+      latestRun: {
+        runId: RunId.make("r-s"),
+        status: "completed",
+        requestedAt: "2026-12-08T11:40:00.000Z",
+        startedAt: "2026-12-08T11:41:00.000Z",
+        completedAt: "2026-12-08T11:44:00.000Z",
+        assistantMessageId: null,
+      },
+      lastVisitedAt: "2026-12-08T11:00:00.000Z",
+    });
+
+    const offlineVpsRun = makeThread("t-vps", {
+      environmentId: ENV_VPS,
+      projectId: ProjectId.make("proj-2"),
+      connectionPhase: "offline",
       runtime: {
         status: "running",
-        activeRunId: RunId.make("r-3"),
-        activityStartedAt: "2026-12-08T11:52:00.000Z",
+        activeRunId: RunId.make("r-vps"),
+        activityStartedAt: "2026-12-08T11:20:00.000Z",
         providerInstanceId: ProviderInstanceId.make("codex"),
-        providerName: "Codex",
+        providerName: null,
+        lastError: null,
+        updatedAt: "2026-12-08T11:25:00.000Z",
+      },
+    });
+
+    const localChildSubagent = makeThread("t-child", {
+      lineage: {
+        rootThreadId: ThreadId.make("t-swarm"),
+        parentThreadId: ThreadId.make("t-swarm"),
+        relationshipToParent: "subagent",
+      },
+      runtime: {
+        status: "running",
+        activeRunId: RunId.make("r-child"),
+        providerInstanceId: ProviderInstanceId.make("codex"),
+        providerName: null,
+        lastError: null,
+        updatedAt: "2026-12-08T11:55:00.000Z",
+      },
+    });
+
+    const result = classifyDashboardThreads({
+      threads: [swarmHoldingThread, offlineVpsRun, localChildSubagent],
+      projects,
+      localLastVisitedAtById: {},
+      delegatedUnderParent: new Set(),
+      liveShellEnvironmentIds: new Set([ENV_LOCAL]),
+      environmentFilter: null,
+      nowIso,
+      lastDashboardVisitMs: 0,
+    });
+
+    expect(result.unread).toHaveLength(0);
+    expect(result.running.map((item) => [item.thread.id, item.stage])).toEqual([
+      ["t-swarm", "waiting_subagents"],
+    ]);
+    expect(result.runningSubagents).toBe(2);
+    expect(result.staleRunning.map((item) => [item.thread.id, item.connectionLabel])).toEqual([
+      ["t-vps", "offline"],
+    ]);
+  });
+
+  it("respects snoozed user_input until a newer question or snooze wake arrives", () => {
+    const snoozedQuestion = makeThread("t-snoozed-q", {
+      hasPendingUserInput: true,
+      pendingUserInputAt: "2026-12-08T10:00:00.000Z",
+      snoozedAt: "2026-12-08T10:30:00.000Z",
+      snoozedUntil: "2026-12-08T14:00:00.000Z",
+    });
+    const wokenThread = makeThread("t-woke", {
+      snoozedAt: "2026-12-08T09:30:00.000Z",
+      snoozedUntil: "2026-12-08T11:30:00.000Z",
+      lastVisitedAt: "2026-12-08T09:30:00.000Z",
+    });
+
+    const result = classifyDashboardThreads({
+      threads: [snoozedQuestion, wokenThread],
+      projects,
+      localLastVisitedAtById: {},
+      delegatedUnderParent: new Set(),
+      liveShellEnvironmentIds: new Set([ENV_LOCAL]),
+      environmentFilter: null,
+      nowIso,
+      lastDashboardVisitMs: 0,
+    });
+
+    expect(result.decisions.map((item) => [item.thread.id, item.kind])).toEqual([
+      ["t-woke", "woke"],
+    ]);
+  });
+
+  it("sorts live runs oldest first and flags same-checkout collisions", () => {
+    const olderRun = makeThread("t-old", {
+      runtime: {
+        status: "running",
+        activeRunId: RunId.make("r-old"),
+        activityStartedAt: "2026-12-08T11:10:00.000Z",
+        providerInstanceId: ProviderInstanceId.make("codex"),
+        providerName: null,
         lastError: null,
         updatedAt: "2026-12-08T11:58:00.000Z",
       },
     });
-    const waitingThread = makeThread("t-waiting", {
-      blockedOnThreadWait: true,
+    const newerRunSameRepo = makeThread("t-new", {
       runtime: {
         status: "running",
-        activeRunId: RunId.make("r-4"),
+        activeRunId: RunId.make("r-new"),
+        activityStartedAt: "2026-12-08T11:50:00.000Z",
         providerInstanceId: ProviderInstanceId.make("codex"),
-        providerName: "Codex",
+        providerName: null,
         lastError: null,
-        updatedAt: "2026-12-08T11:51:00.000Z",
+        updatedAt: "2026-12-08T11:59:00.000Z",
+      },
+    });
+    const isolatedWorktreeRun = makeThread("t-wt", {
+      worktreePath: "/repo/.worktrees/isolated",
+      runtime: {
+        status: "running",
+        activeRunId: RunId.make("r-wt"),
+        activityStartedAt: "2026-12-08T11:30:00.000Z",
+        providerInstanceId: ProviderInstanceId.make("codex"),
+        providerName: null,
+        lastError: null,
+        updatedAt: "2026-12-08T11:59:00.000Z",
       },
     });
 
     const result = classifyDashboardThreads({
-      threads: [completedThread, waitingThread, inputThread, workingThread, approvalThread],
+      threads: [newerRunSameRepo, isolatedWorktreeRun, olderRun],
+      projects,
       localLastVisitedAtById: {},
       delegatedUnderParent: new Set(),
+      liveShellEnvironmentIds: new Set([ENV_LOCAL]),
+      environmentFilter: null,
       nowIso,
+      lastDashboardVisitMs: 0,
     });
 
-    expect(result.attention.map((item) => [item.thread.id, item.kind])).toEqual([
-      ["t-approval", "approval"],
-      ["t-input", "input"],
-      ["t-done", "completed"],
+    expect(result.running.map((item) => [item.thread.id, item.sameCheckoutCount])).toEqual([
+      ["t-old", 1],
+      ["t-wt", 0],
+      ["t-new", 1],
     ]);
-    expect(result.running.map((item) => [item.thread.id, item.kind])).toEqual([
-      ["t-working", "working"],
-      ["t-waiting", "waiting"],
-    ]);
-    expect(result.dailyActivity.completedToday).toBe(1);
-    expect(result.dailyActivity.runningSubagents).toBe(2);
   });
+});
 
-  it("excludes archived, settled, and snoozed threads from waiting-on-you while counting settledToday", () => {
-    const settledThread = makeThread("t-settled", {
-      settledOverride: "settled",
-      settledAt: "2026-12-08T11:00:00.000Z",
-      latestRun: {
-        runId: RunId.make("r-s"),
-        status: "completed",
-        requestedAt: "2026-12-08T10:30:00.000Z",
-        startedAt: "2026-12-08T10:31:00.000Z",
-        completedAt: "2026-12-08T10:45:00.000Z",
-        assistantMessageId: null,
+describe("extractDashboardPrSummary", () => {
+  it("prioritizes conflicts and failing CI over passing status", () => {
+    const failing = {
+      number: 418,
+      url: "https://github.com/org/repo/pull/418",
+      snapshot: { state: "open", checksState: "failing", isDraft: false },
+      watch: { failedChecks: ["test"], conflicting: false, passed: false },
+    } as unknown as ThreadPullRequestLink;
+    expect(extractDashboardPrSummary([failing])).toEqual({
+      number: 418,
+      url: "https://github.com/org/repo/pull/418",
+      state: "ci_failed",
+      tone: "error",
+    });
+
+    const approved = {
+      number: 421,
+      url: "https://github.com/org/repo/pull/421",
+      snapshot: {
+        state: "open",
+        checksState: "passing",
+        reviewDecision: "approved",
+        isDraft: false,
       },
-      lastVisitedAt: "2026-12-08T10:00:00.000Z",
+    } as unknown as ThreadPullRequestLink;
+    expect(extractDashboardPrSummary([approved])).toEqual({
+      number: 421,
+      url: "https://github.com/org/repo/pull/421",
+      state: "approved",
+      tone: "success",
     });
-    const snoozedThread = makeThread("t-snoozed", {
-      snoozedUntil: "2026-12-08T15:00:00.000Z",
-      latestRun: {
-        runId: RunId.make("r-z"),
-        status: "completed",
-        requestedAt: "2026-12-08T10:00:00.000Z",
-        startedAt: "2026-12-08T10:01:00.000Z",
-        completedAt: "2026-12-08T10:05:00.000Z",
-        assistantMessageId: null,
-      },
-      lastVisitedAt: "2026-12-08T09:00:00.000Z",
-    });
-    const archivedThread = makeThread("t-archived", {
-      archivedAt: "2026-12-08T11:30:00.000Z",
-      hasPendingApprovals: true,
-    });
+  });
+});
 
-    const result = classifyDashboardThreads({
-      threads: [settledThread, snoozedThread, archivedThread],
-      localLastVisitedAtById: {},
-      delegatedUnderParent: new Set(),
-      nowIso,
-    });
-
-    expect(result.attention).toHaveLength(0);
-    expect(result.running).toHaveLength(0);
-    expect(result.dailyActivity.settledToday).toBe(1);
-    expect(result.dailyActivity.completedToday).toBe(2);
+describe("resolveHighestQuotaWarning", () => {
+  it("returns the tightest connected provider window at or below 20% remaining", () => {
+    const warning = resolveHighestQuotaWarning(
+      new Map([
+        [
+          ENV_LOCAL,
+          [
+            {
+              displayName: "Codex",
+              driver: "codex",
+              usageLimits: {
+                windows: [
+                  { id: "5h", kind: "session", label: "5h", usedPercent: 86 },
+                  { id: "7d", kind: "weekly", label: "7d", usedPercent: 40 },
+                ],
+              },
+            },
+          ],
+        ],
+        [
+          ENV_VPS,
+          [
+            {
+              displayName: "Claude",
+              driver: "claudeAgent",
+              usageLimits: {
+                windows: [{ id: "5h", kind: "session", label: "5h", usedPercent: 95 }],
+              },
+            },
+          ],
+        ],
+      ]),
+      new Set([ENV_LOCAL]),
+    );
+    expect(warning).toEqual({ label: "Codex", windowLabel: "5h", remainingPercent: 14 });
   });
 });
 

@@ -43,15 +43,6 @@ import {
 import { environmentThreadDetails, environmentThreadShells } from "./threads";
 import { waitForAtomValue } from "./waitForAtomValue";
 import { m } from "../i18n/messages";
-import {
-  DEMO_EMPTY_SET,
-  DEMO_PROJECTS,
-  DEMO_SERVER_CONFIGS,
-  DEMO_THREADS,
-  IS_DASHBOARD_DEMO,
-  findDemoProject,
-  findDemoThread,
-} from "../components/dashboard/dashboardDemoData";
 
 const EMPTY_THREAD_REFS: ReadonlyArray<ScopedThreadRef> = Object.freeze([]);
 const EMPTY_VISIBLE_TURN_ITEMS: ReadonlyArray<OrchestrationV2ProjectedTurnItem> = Object.freeze([]);
@@ -111,8 +102,7 @@ export function useEnvironmentThreadRefs(
 }
 
 export function useProjects(): ReadonlyArray<EnvironmentProject> {
-  const projects = useAtomValue(environmentProjects.projectsAtom);
-  return IS_DASHBOARD_DEMO ? DEMO_PROJECTS : projects;
+  return useAtomValue(environmentProjects.projectsAtom);
 }
 
 /**
@@ -120,51 +110,43 @@ export function useProjects(): ReadonlyArray<EnvironmentProject> {
  * `environmentHostPressureAtom`.
  */
 export function useServerConfigs() {
-  const configs = useAtomValue(environmentPresentations.serverConfigsAtom);
-  return IS_DASHBOARD_DEMO ? DEMO_SERVER_CONFIGS : configs;
+  return useAtomValue(environmentPresentations.serverConfigsAtom);
 }
 
 export function useThreadShells(enabled = true): ReadonlyArray<EnvironmentThreadShell> {
-  const shells = useAtomValue(
+  return useAtomValue(
     enabled ? environmentThreadShells.threadShellsAtom : EMPTY_THREAD_SHELLS_ATOM,
   );
-  return IS_DASHBOARD_DEMO ? DEMO_THREADS : shells;
 }
 
 /** Whether any connected environment is hiding tagged threads right now. */
 export function useAnyEnvironmentHiding(): boolean {
-  const hiding = useAtomValue(environmentThreadShells.anyEnvironmentHidingAtom);
-  return IS_DASHBOARD_DEMO ? false : hiding;
+  return useAtomValue(environmentThreadShells.anyEnvironmentHidingAtom);
 }
 
 /** Keys of threads the tag filter hides from display, by `threadKey`. */
 export function useHiddenThreadKeys(): ReadonlySet<string> {
-  const hidden = useAtomValue(environmentThreadShells.hiddenThreadKeysAtom);
-  return IS_DASHBOARD_DEMO ? DEMO_EMPTY_SET : hidden;
+  return useAtomValue(environmentThreadShells.hiddenThreadKeysAtom);
 }
 
 /** Thread shells minus those the tag filter hides, for lists that show threads to the user. */
 export function useVisibleThreadShells(enabled = true): ReadonlyArray<EnvironmentThreadShell> {
-  const shells = useAtomValue(
+  return useAtomValue(
     enabled ? environmentThreadShells.visibleThreadShellsAtom : EMPTY_THREAD_SHELLS_ATOM,
   );
-  return IS_DASHBOARD_DEMO ? DEMO_THREADS : shells;
 }
 
 export function useAllEnvironmentShellsBootstrapped(): boolean {
-  const bootstrapped = useAtomValue(allEnvironmentShellsBootstrappedAtom);
-  return IS_DASHBOARD_DEMO ? true : bootstrapped;
+  return useAtomValue(allEnvironmentShellsBootstrappedAtom);
 }
 
 export function useAllEnvironmentProjectSnapshotsReady(): boolean {
-  const ready = useAtomValue(allEnvironmentProjectSnapshotsReadyAtom);
-  return IS_DASHBOARD_DEMO ? true : ready;
+  return useAtomValue(allEnvironmentProjectSnapshotsReadyAtom);
 }
 
 /** Tasks linked environments run for a listed thread, by thread key; lists show them under it. */
 export function useDelegatedUnderParent(): ReadonlySet<string> {
-  const delegated = useAtomValue(environmentThreadShells.delegatedUnderParentAtom);
-  return IS_DASHBOARD_DEMO ? DEMO_EMPTY_SET : delegated;
+  return useAtomValue(environmentThreadShells.delegatedUnderParentAtom);
 }
 
 export function useThreadShellsForProjectRefs(
@@ -174,35 +156,29 @@ export function useThreadShellsForProjectRefs(
 }
 
 export function useProject(ref: ScopedProjectRef | null): EnvironmentProject | null {
-  const project = useAtomValue(
-    ref === null ? EMPTY_PROJECT_ATOM : environmentProjects.projectAtom(ref),
-  );
-  return IS_DASHBOARD_DEMO ? findDemoProject(ref) : project;
+  return useAtomValue(ref === null ? EMPTY_PROJECT_ATOM : environmentProjects.projectAtom(ref));
 }
 
 export function useThreadShell(ref: ScopedThreadRef | null): EnvironmentThreadShell | null {
-  const shell = useAtomValue(
+  return useAtomValue(
     ref === null ? EMPTY_THREAD_SHELL_ATOM : environmentThreadShells.threadShellAtom(ref),
   );
-  return IS_DASHBOARD_DEMO ? findDemoThread(ref) : shell;
 }
 
 /** The shell without its streaming timestamps; see quietThreadShellAtom. */
 export function useQuietThreadShell(ref: ScopedThreadRef | null): EnvironmentThreadShell | null {
-  const shell = useAtomValue(
+  return useAtomValue(
     ref === null ? EMPTY_THREAD_SHELL_ATOM : environmentThreadShells.quietThreadShellAtom(ref),
   );
-  return IS_DASHBOARD_DEMO ? findDemoThread(ref) : shell;
 }
 
 /** Every thread shell, held through streaming ticks and recorded opens unless `live` is set. */
 export function useQuietThreadShells(live = false): ReadonlyArray<EnvironmentThreadShell> {
-  const shells = useAtomValue(
+  return useAtomValue(
     live
       ? environmentThreadShells.visibleThreadShellsAtom
       : environmentThreadShells.quietThreadShellsAtom,
   );
-  return IS_DASHBOARD_DEMO ? DEMO_THREADS : shells;
 }
 
 export function useChildThreadInputs(ref: ScopedThreadRef | null) {
@@ -323,9 +299,7 @@ export function useThreadCheckpointSummaries(
 }
 
 export function readProject(ref: ScopedProjectRef): EnvironmentProject | null {
-  return IS_DASHBOARD_DEMO
-    ? findDemoProject(ref)
-    : appAtomRegistry.get(environmentProjects.projectAtom(ref));
+  return appAtomRegistry.get(environmentProjects.projectAtom(ref));
 }
 
 export function subscribeProject(
@@ -336,7 +310,7 @@ export function subscribeProject(
 }
 
 export function readProjects(): ReadonlyArray<EnvironmentProject> {
-  return IS_DASHBOARD_DEMO ? DEMO_PROJECTS : appAtomRegistry.get(environmentProjects.projectsAtom);
+  return appAtomRegistry.get(environmentProjects.projectsAtom);
 }
 
 export function subscribeProjects(
@@ -388,9 +362,7 @@ export function readThreadTurnItems(ref: ScopedThreadRef) {
 }
 
 export function readThreadShell(ref: ScopedThreadRef): EnvironmentThreadShell | null {
-  return IS_DASHBOARD_DEMO
-    ? findDemoThread(ref)
-    : appAtomRegistry.get(environmentThreadShells.threadShellAtom(ref));
+  return appAtomRegistry.get(environmentThreadShells.threadShellAtom(ref));
 }
 
 export function waitForThreadShell(ref: ScopedThreadRef, timeoutMs = 5_000): Promise<boolean> {
@@ -456,15 +428,11 @@ export function readEnvironmentThreadRefs(
 }
 
 export function readThreadShells(): ReadonlyArray<EnvironmentThreadShell> {
-  return IS_DASHBOARD_DEMO
-    ? DEMO_THREADS
-    : appAtomRegistry.get(environmentThreadShells.threadShellsAtom);
+  return appAtomRegistry.get(environmentThreadShells.threadShellsAtom);
 }
 
 export function readDelegatedUnderParent(): ReadonlySet<string> {
-  return IS_DASHBOARD_DEMO
-    ? DEMO_EMPTY_SET
-    : appAtomRegistry.get(environmentThreadShells.delegatedUnderParentAtom);
+  return appAtomRegistry.get(environmentThreadShells.delegatedUnderParentAtom);
 }
 
 function shellParentThreadId(
