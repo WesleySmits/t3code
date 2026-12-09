@@ -1,4 +1,5 @@
 /* oxlint-disable t3code/no-untranslated-copy -- static dummy thread titles for optional demo build */
+import { presentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type {
   EnvironmentPresentation as BaseEnvironmentPresentation,
   EnvironmentServerConfig,
@@ -19,6 +20,7 @@ import {
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import type { MergedUsage } from "@t3tools/shared/usageMerge";
+import * as DateTime from "effect/DateTime";
 
 export const IS_DASHBOARD_DEMO = import.meta.env.VITE_DASHBOARD_DEMO === "1";
 
@@ -102,44 +104,64 @@ function makeDemoThread(
     readonly title: string;
   },
 ): EnvironmentThreadShell {
-  return {
-    id: ThreadId.make(id),
-    providerInstanceId: ProviderInstanceId.make("codex"),
-    modelSelection: null,
-    runtimeMode: "full-access",
-    interactionMode: "default",
-    branch: null,
-    worktreePath: null,
-    lineage: null,
-    forkedFrom: null,
-    linkOrigin: null,
-    delegatedFrom: null,
-    handoff: null,
-    workflowRun: null,
+  const threadId = ThreadId.make(id);
+  const providerInstanceId =
+    overrides.providerInstanceId ??
+    overrides.modelSelection?.instanceId ??
+    ProviderInstanceId.make("codex");
+  const modelSelection = overrides.modelSelection ?? {
+    instanceId: providerInstanceId,
+    model: TrimmedNonEmptyString.make("gpt-5.3-codex"),
+  };
+  const createdAtIso = overrides.createdAt ?? minsAgo(90);
+  const updatedAtIso = overrides.updatedAt ?? minsAgo(10);
+  const shell = presentThreadShell(overrides.environmentId, {
+    id: threadId,
+    projectId: overrides.projectId,
+    title: overrides.title,
+    providerInstanceId,
+    modelSelection,
+    runtimeMode: overrides.runtimeMode ?? "full-access",
+    interactionMode: overrides.interactionMode ?? "default",
+    branch: overrides.branch ?? null,
+    worktreePath: overrides.worktreePath ?? null,
     activeProviderThreadId: null,
-    latestRun: null,
-    runtime: null,
+    lineage: {
+      rootThreadId: threadId,
+      parentThreadId: null,
+      relationshipToParent: null,
+    },
+    forkedFrom: null,
+    createdBy: "user",
+    creationSource: "web",
+    latestRunId: overrides.latestRun?.runId ?? null,
+    activeRunId: overrides.runtime?.activeRunId ?? null,
+    status: overrides.runtime?.status ?? "idle",
+    pendingRuntimeRequest: null,
+    latestVisibleMessage: null,
     latestUserMessageAt: null,
-    hasPendingApprovals: false,
-    hasPendingUserInput: false,
-    hasActionableProposedPlan: false,
-    pendingBackgroundTasks: [],
-    providerInstanceHistory: [],
-    goal: null,
+    hasActionableProposedPlan: overrides.hasActionableProposedPlan ?? false,
     itemCount: 4,
     visibleItemCount: 4,
-    createdAt: minsAgo(90),
-    updatedAt: minsAgo(10),
+    createdAt: DateTime.makeUnsafe(createdAtIso),
+    updatedAt: DateTime.makeUnsafe(updatedAtIso),
     archivedAt: null,
-    settledOverride: null,
-    settledAt: null,
-    unsettledAt: null,
-    snoozedUntil: null,
-    snoozedAt: null,
-    pinnedAt: null,
+    settledOverride: overrides.settledOverride ?? null,
+    settledAt:
+      overrides.settledAt === null || overrides.settledAt === undefined
+        ? null
+        : DateTime.makeUnsafe(overrides.settledAt),
+    deletedAt: null,
+  });
+
+  return {
+    ...shell,
+    runtime: null,
+    latestRun: null,
+    pendingBackgroundTasks: [],
     lastVisitedAt: minsAgo(45),
     ...overrides,
-  } as EnvironmentThreadShell;
+  };
 }
 
 const DEMO_ENV_ENTRIES: ReadonlyArray<DemoEnvironmentEntry> = [
