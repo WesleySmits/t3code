@@ -193,6 +193,7 @@ export function HomeDashboard() {
 
   const liveRunsByEnvironment = new Map<EnvironmentId, number>();
   for (const item of allSnapshot.running) {
+    if (!item.countsAsLocalExecution) continue;
     liveRunsByEnvironment.set(
       item.thread.environmentId,
       (liveRunsByEnvironment.get(item.thread.environmentId) ?? 0) + 1,

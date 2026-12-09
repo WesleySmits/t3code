@@ -16,6 +16,7 @@ import { hasUnseenCompletion } from "@t3tools/client-runtime/state/thread-status
 import type {
   EnvironmentId,
   ServerProviderUsageWindow,
+  ThreadId,
   ThreadPullRequestLink,
 } from "@t3tools/contracts";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
@@ -76,6 +77,7 @@ export interface DashboardRunningItem {
   readonly stageDetail: string | null;
   readonly startedAt: string | null;
   readonly isLive: boolean;
+  readonly countsAsLocalExecution: boolean;
   readonly connectionLabel: "offline" | "reconnecting" | "connecting" | "syncing" | null;
   readonly sameCheckoutCount: number;
 }
@@ -331,6 +333,40 @@ function resolveAttentionKind(
   return null;
 }
 
+function isOnlyWaitingOnRemoteChildren(
+  thread: EnvironmentThreadShell,
+  remoteChildIds: ReadonlySet<ThreadId> | undefined,
+): boolean {
+  if (!remoteChildIds || remoteChildIds.size === 0) return false;
+  const status = thread.runtime?.status;
+  if (
+    status === "preparing" ||
+    status === "starting" ||
+    status === "queued" ||
+    status === "running" ||
+    status === "waiting"
+  ) {
+    return false;
+  }
+  const holdingTasks = (thread.pendingBackgroundTasks ?? []).filter((task) =>
+    backgroundWorkHoldsCompletion([task]),
+  );
+  if (holdingTasks.length === 0) {
+    return thread.remoteWorking === true;
+  }
+  let unmatchedSubagents = 0;
+  for (const task of holdingTasks) {
+    if (task.kind !== "subagent") return false;
+    if (task.childThreadId !== undefined) {
+      if (!remoteChildIds.has(task.childThreadId)) return false;
+      continue;
+    }
+    unmatchedSubagents += 1;
+  }
+  const matchedCount = holdingTasks.length - unmatchedSubagents;
+  return unmatchedSubagents <= remoteChildIds.size - matchedCount;
+}
+
 function isBlockingUserDecision(thread: EnvironmentThreadShell): boolean {
   if (thread.hasPendingApprovals || thread.pendingSubagentRequest === "approval") return true;
   if (
@@ -374,14 +410,22 @@ export function classifyDashboardThreads(input: {
   });
 
   const activeDelegatedParentKeys = new Set<string>();
+  const activeRemoteChildIdsByParent = new Map<string, Set<ThreadId>>();
   for (const thread of input.threads) {
     if (thread.archivedAt !== null || thread.delegatedFrom == null) continue;
     if (isBlockingUserDecision(thread) || resolveRunningStage(thread) !== null) {
-      activeDelegatedParentKeys.add(
-        scopedThreadKey(
-          scopeThreadRef(thread.delegatedFrom.environmentId, thread.delegatedFrom.threadId),
-        ),
+      const parentKey = scopedThreadKey(
+        scopeThreadRef(thread.delegatedFrom.environmentId, thread.delegatedFrom.threadId),
       );
+      activeDelegatedParentKeys.add(parentKey);
+      if (thread.delegatedFrom.environmentId !== thread.environmentId) {
+        let remoteIds = activeRemoteChildIdsByParent.get(parentKey);
+        if (!remoteIds) {
+          remoteIds = new Set();
+          activeRemoteChildIdsByParent.set(parentKey, remoteIds);
+        }
+        remoteIds.add(thread.id);
+      }
     }
   }
 
@@ -397,6 +441,7 @@ export function classifyDashboardThreads(input: {
     readonly stage: DashboardRunningStage;
     readonly stageDetail: string | null;
     readonly startedAt: string | null;
+    readonly countsAsLocalExecution: boolean;
     readonly checkoutKey: string | null;
   }> = [];
   const staleRunning: DashboardRunningItem[] = [];
@@ -442,12 +487,18 @@ export function classifyDashboardThreads(input: {
     const startedAt = resolveThreadWorkingStartedAt(thread);
 
     if (connectionStatus === null && shellIsLive) {
+      const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
+      const countsAsLocalExecution = !isOnlyWaitingOnRemoteChildren(
+        thread,
+        activeRemoteChildIdsByParent.get(key),
+      );
       rawLiveRunning.push({
         thread,
         stage: runningInfo.stage,
         stageDetail: runningInfo.detail,
         startedAt,
-        checkoutKey: threadCheckoutKey(thread, projectByKey),
+        countsAsLocalExecution,
+        checkoutKey: countsAsLocalExecution ? threadCheckoutKey(thread, projectByKey) : null,
       });
     } else {
       staleRunning.push({
@@ -456,6 +507,7 @@ export function classifyDashboardThreads(input: {
         stageDetail: runningInfo.detail,
         startedAt,
         isLive: false,
+        countsAsLocalExecution: false,
         connectionLabel: connectionStatus ?? "syncing",
         sameCheckoutCount: 0,
       });
@@ -464,7 +516,7 @@ export function classifyDashboardThreads(input: {
 
   const checkoutCounts = new Map<string, number>();
   for (const entry of rawLiveRunning) {
-    if (entry.checkoutKey === null) continue;
+    if (!entry.countsAsLocalExecution || entry.checkoutKey === null) continue;
     checkoutCounts.set(entry.checkoutKey, (checkoutCounts.get(entry.checkoutKey) ?? 0) + 1);
   }
 
@@ -474,9 +526,10 @@ export function classifyDashboardThreads(input: {
     stageDetail: entry.stageDetail,
     startedAt: entry.startedAt,
     isLive: true,
+    countsAsLocalExecution: entry.countsAsLocalExecution,
     connectionLabel: null,
     sameCheckoutCount:
-      entry.checkoutKey === null
+      !entry.countsAsLocalExecution || entry.checkoutKey === null
         ? 0
         : Math.max(0, (checkoutCounts.get(entry.checkoutKey) ?? 1) - 1),
   }));

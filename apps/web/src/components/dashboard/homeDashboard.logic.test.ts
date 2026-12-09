@@ -378,6 +378,71 @@ describe("classifyDashboardThreads", () => {
     });
     expect(localOnly.running).toHaveLength(0);
 
+    // When the finished parent retains a pending subagent for the remote child, keep the wait
+    // visible on local without counting it as a local execution or local checkout collision.
+    const parentWaitingOnRemoteSubagent = makeThread("t-parent", {
+      environmentId: ENV_LOCAL,
+      projectId: ProjectId.make("proj-1"),
+      runningSubagentCount: 1,
+      pendingBackgroundTasks: [
+        {
+          taskId: "node:delegated-task:remote-1",
+          kind: "subagent",
+          description: "Run on VPS",
+          childThreadId: ThreadId.make("t-child-vps"),
+        } as unknown as EnvironmentThreadShell["pendingBackgroundTasks"][number],
+      ],
+      latestRun: {
+        runId: RunId.make("r-parent"),
+        status: "completed",
+        requestedAt: "2026-12-08T11:00:00.000Z",
+        startedAt: "2026-12-08T11:01:00.000Z",
+        completedAt: "2026-12-08T11:05:00.000Z",
+        assistantMessageId: null,
+      },
+    });
+    const localRunSameCheckout = makeThread("t-local-active", {
+      environmentId: ENV_LOCAL,
+      projectId: ProjectId.make("proj-1"),
+      runtime: {
+        status: "running",
+        activeRunId: RunId.make("r-local-active"),
+        activityStartedAt: "2026-12-08T11:30:00.000Z",
+        providerInstanceId: ProviderInstanceId.make("codex"),
+        providerName: null,
+        lastError: null,
+        updatedAt: "2026-12-08T11:58:00.000Z",
+      },
+    });
+    const withPendingSubagent = classifyDashboardThreads({
+      threads: [
+        parentWaitingOnRemoteSubagent,
+        localRunSameCheckout,
+        childOnVps,
+        siblingOnVpsSameCheckout,
+      ],
+      projects,
+      localLastVisitedAtById: {},
+      delegatedUnderParent,
+      liveShellEnvironmentIds: liveEnvs,
+      environmentFilter: null,
+      nowIso,
+      lastDashboardVisitMs: 0,
+    });
+    expect(
+      withPendingSubagent.running.map((item) => [
+        item.thread.id,
+        item.stage,
+        item.countsAsLocalExecution,
+        item.sameCheckoutCount,
+      ]),
+    ).toEqual([
+      ["t-child-vps", "working", true, 1],
+      ["t-local-active", "working", true, 0],
+      ["t-sibling-vps", "working", true, 1],
+      ["t-parent", "waiting_subagents", false, 0],
+    ]);
+
     // Triage keeps parent rollup without duplicating the delegated child.
     const triage = classifyDashboardThreads({
       threads: [
