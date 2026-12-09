@@ -47,7 +47,9 @@ import {
   classifyDashboardThreads,
   localCalendarDay,
   resolveHighestQuotaWarning,
+  resolveQuotaBurnGuidance,
 } from "./homeDashboard.logic";
+import { HomeDashboardBurnGuidance } from "./HomeDashboardBurnGuidance";
 import { HomeDashboardFleetStrip, type FleetMachineStatus } from "./HomeDashboardFleetStrip";
 import { AttentionCard, RunningCard } from "./HomeDashboardRows";
 
@@ -152,6 +154,9 @@ export function HomeDashboard() {
   const liveShellEnvironmentIds = useAtomValue(liveShellEnvironmentIdsAtom);
   const hostPressures = useAtomValue(environmentHostPressureAtom);
   const providersByEnvironment = useAtomValue(environmentPresentations.providersByEnvironmentAtom);
+  const presentationsWithProviders = useAtomValue(
+    environmentPresentations.presentationsWithProvidersAtom,
+  );
   const localLastVisitedAtById = useUiStateStore((state) => state.threadLastVisitedAtById);
   const { environments } = useEnvironments();
   const { defaultProjectRef, handleNewThread } = useHandleNewThread();
@@ -213,6 +218,12 @@ export function HomeDashboard() {
       .map((environment) => environment.environmentId),
   );
   const quotaWarning = resolveHighestQuotaWarning(providersByEnvironment, connectedEnvironmentIds);
+  const connectedLimitPresentations = new Map(
+    [...presentationsWithProviders].filter(([environmentId]) =>
+      connectedEnvironmentIds.has(environmentId),
+    ),
+  );
+  const burnGuidance = resolveQuotaBurnGuidance(connectedLimitPresentations, effectiveNowMs);
 
   // Only show usage when today's window has at least one reporting machine (never $0.00 on total failure).
   const isTodayUsageWindow = usage.shown !== null && usage.shown.window === usageWindowState.window;
@@ -326,8 +337,10 @@ export function HomeDashboard() {
             usageIsPending={usage.isPending}
             usageReportingCount={usageReportingCount}
             usageTotalEnvironments={usageTotalEnvironments}
-            quotaWarning={quotaWarning}
+            quotaWarning={burnGuidance.items.length === 0 ? quotaWarning : null}
           />
+
+          <HomeDashboardBurnGuidance guidance={burnGuidance} nowMs={effectiveNowMs} />
 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
             <div className="flex min-w-0 flex-col gap-5">

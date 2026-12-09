@@ -7,12 +7,15 @@ import type {
 import {
   EnvironmentId,
   ProjectId,
+  ProviderDriverKind,
   ProviderInstanceId,
   RunId,
   ThreadId,
   TrimmedNonEmptyString,
+  type ServerProvider,
   type ThreadPullRequestLink,
 } from "@t3tools/contracts";
+import type { LimitPresentations } from "@t3tools/shared/usageLimits";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -21,6 +24,7 @@ import {
   extractDashboardPrSummary,
   formatCompactDuration,
   resolveHighestQuotaWarning,
+  resolveQuotaBurnGuidance,
 } from "./homeDashboard.logic";
 
 const ENV_LOCAL = EnvironmentId.make("env-local");
@@ -634,6 +638,224 @@ describe("resolveHighestQuotaWarning", () => {
       new Set([ENV_LOCAL]),
     );
     expect(warning).toEqual({ label: "Codex", windowLabel: "5h", remainingPercent: 14 });
+  });
+});
+
+describe("resolveQuotaBurnGuidance", () => {
+  const nowMs = Date.parse("2026-12-08T12:00:00.000Z");
+  const weekMins = 7 * 24 * 60;
+  const sessionMins = 5 * 60;
+  const isoAfterHours = (hours: number) => new Date(nowMs + hours * 3_600_000).toISOString();
+
+  it("ranks under-pace renewal buckets first and flags tight short-term sessions", () => {
+    const presentations: LimitPresentations = new Map([
+      [
+        ENV_LOCAL,
+        {
+          entry: { target: { label: "MacBook" } },
+          serverConfig: {
+            providers: [
+              {
+                instanceId: ProviderInstanceId.make("claudeAgent"),
+                driver: ProviderDriverKind.make("claudeAgent"),
+                displayName: "Claude Code",
+                enabled: true,
+                installed: true,
+                status: "ready",
+                auth: { status: "authenticated", email: "dev@example.com" },
+                usageLimits: {
+                  checkedAt: new Date(nowMs - 60_000).toISOString(),
+                  windows: [
+                    {
+                      id: "seven_day_fable",
+                      kind: "weekly",
+                      label: "Fable",
+                      usedPercent: 30,
+                      resetsAt: isoAfterHours(24),
+                      windowDurationMins: weekMins,
+                    },
+                    {
+                      id: "seven_day_opus",
+                      kind: "weekly",
+                      label: "Opus",
+                      usedPercent: 50,
+                      resetsAt: isoAfterHours(84),
+                      windowDurationMins: weekMins,
+                    },
+                  ],
+                },
+              } as unknown as ServerProvider,
+              {
+                instanceId: ProviderInstanceId.make("codex"),
+                driver: ProviderDriverKind.make("codex"),
+                displayName: "Codex",
+                enabled: true,
+                installed: true,
+                status: "ready",
+                auth: { status: "authenticated", email: "dev@example.com" },
+                usageLimits: {
+                  checkedAt: new Date(nowMs - 60_000).toISOString(),
+                  windows: [
+                    {
+                      id: "primary",
+                      kind: "session",
+                      label: "5h",
+                      usedPercent: 86,
+                      resetsAt: isoAfterHours(2),
+                      windowDurationMins: sessionMins,
+                    },
+                    {
+                      id: "secondary",
+                      kind: "weekly",
+                      label: "Weekly",
+                      usedPercent: 20,
+                      resetsAt: isoAfterHours(36),
+                      windowDurationMins: weekMins,
+                    },
+                  ],
+                },
+              } as unknown as ServerProvider,
+              {
+                instanceId: ProviderInstanceId.make("antigravity"),
+                driver: ProviderDriverKind.make("antigravity"),
+                displayName: "Antigravity",
+                enabled: true,
+                installed: true,
+                status: "ready",
+                auth: { status: "authenticated", email: "dev@example.com" },
+                usageLimits: {
+                  checkedAt: new Date(nowMs - 60_000).toISOString(),
+                  windows: [
+                    {
+                      id: "gemini-session",
+                      kind: "session",
+                      label: "Gemini · 5h",
+                      usedPercent: 90,
+                      resetsAt: isoAfterHours(1),
+                      windowDurationMins: sessionMins,
+                    },
+                    {
+                      id: "gemini-weekly",
+                      kind: "weekly",
+                      label: "Gemini · Weekly",
+                      usedPercent: 35,
+                      resetsAt: isoAfterHours(48),
+                      windowDurationMins: weekMins,
+                    },
+                    {
+                      id: "3p-weekly",
+                      kind: "weekly",
+                      label: "Claude / GPT · Weekly",
+                      usedPercent: 40,
+                      resetsAt: isoAfterHours(48),
+                      windowDurationMins: weekMins,
+                    },
+                  ],
+                },
+              } as unknown as ServerProvider,
+            ],
+          },
+        },
+      ],
+    ]);
+
+    const guidance = resolveQuotaBurnGuidance(presentations, nowMs);
+
+    expect(guidance.topPick?.title).toBe("Claude · Fable");
+    expect(guidance.items.map((item) => [item.title, item.recommendation])).toEqual([
+      ["Claude · Fable", "burn"],
+      ["Antigravity · Claude / GPT", "burn"],
+      ["Claude · Opus", "on_pace"],
+      ["Antigravity · Gemini", "session_tight"],
+      ["Codex", "session_tight"],
+    ]);
+  });
+
+  it("matches banked reset credit options to their bucket and promotes soon-expiring resets", () => {
+    const presentations: LimitPresentations = new Map([
+      [
+        ENV_LOCAL,
+        {
+          entry: { target: { label: "MacBook" } },
+          serverConfig: {
+            providers: [
+              {
+                instanceId: ProviderInstanceId.make("claudeAgent"),
+                driver: ProviderDriverKind.make("claudeAgent"),
+                displayName: "Claude Code",
+                enabled: true,
+                installed: true,
+                status: "ready",
+                auth: { status: "authenticated", email: "dev@example.com" },
+                usageLimits: {
+                  checkedAt: new Date(nowMs - 60_000).toISOString(),
+                  resetCredits: {
+                    availableCount: 3,
+                    nextExpiresAt: isoAfterHours(14),
+                    options: [
+                      {
+                        creditId: "fable-1",
+                        label: "Fable reset",
+                        description: "Refills Fable.",
+                        availableCount: 2,
+                        expiresAt: isoAfterHours(14),
+                      },
+                      {
+                        creditId: "weekly-1",
+                        label: "Weekly reset",
+                        description: "Refills weekly.",
+                        availableCount: 1,
+                        expiresAt: isoAfterHours(120),
+                      },
+                      {
+                        creditId: "expired-1",
+                        label: "Weekly reset",
+                        description: "Expired.",
+                        availableCount: 4,
+                        expiresAt: new Date(nowMs - 3_600_000).toISOString(),
+                      },
+                    ],
+                  },
+                  windows: [
+                    {
+                      id: "seven_day_fable",
+                      kind: "weekly",
+                      label: "Fable",
+                      // On pace on its own, but 2 Fable resets expiring in 14h promote it to burn #1.
+                      usedPercent: 50,
+                      resetsAt: isoAfterHours(84),
+                      windowDurationMins: weekMins,
+                    },
+                    {
+                      id: "seven_day_opus",
+                      kind: "weekly",
+                      label: "Opus",
+                      usedPercent: 30,
+                      resetsAt: isoAfterHours(48),
+                      windowDurationMins: weekMins,
+                    },
+                  ],
+                },
+              } as unknown as ServerProvider,
+            ],
+          },
+        },
+      ],
+    ]);
+
+    const guidance = resolveQuotaBurnGuidance(presentations, nowMs);
+    expect(guidance.topPick?.title).toBe("Claude · Fable");
+    expect(
+      guidance.items.map((item) => [
+        item.title,
+        item.recommendation,
+        item.resetCredits?.availableCount ?? 0,
+        item.resetCredits?.label ?? null,
+      ]),
+    ).toEqual([
+      ["Claude · Fable", "burn", 2, "Fable reset"],
+      ["Claude · Opus", "burn", 1, "Weekly reset"],
+    ]);
   });
 });
 

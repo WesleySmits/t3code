@@ -11,6 +11,7 @@ import { ArrowUpRightIcon, TriangleAlertIcon } from "lucide-react";
 import type { EnvironmentPresentation } from "../../state/environments";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { Badge } from "../ui/badge";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import type { DashboardQuotaWarning } from "./homeDashboard.logic";
 
 export interface FleetMachineStatus {
@@ -62,6 +63,13 @@ export function HomeDashboardFleetStrip({
     usageReportingCount > 0 &&
     usageTotalEnvironments > 1 &&
     usageReportingCount < usageTotalEnvironments;
+
+  const usageTooltip =
+    usageCostUsd === null
+      ? gt`Open daily usage and provider limits`
+      : showPartialCoverage
+        ? gt`Today's spend and tokens reported by ${{ reporting: usageReportingCount }} of ${{ total: usageTotalEnvironments }} machines`
+        : gt`Today's spend and tokens across connected machines`;
 
   return (
     <section className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-border/70 bg-card/60 px-3 py-2.5">
@@ -149,10 +157,20 @@ export function HomeDashboardFleetStrip({
         })}
       </div>
 
-      <Link
-        to="/usage"
-        className="group inline-flex h-7 items-center gap-2 rounded-full border border-border/70 bg-secondary/70 px-3 text-xs tabular-nums text-foreground outline-hidden transition-colors hover:border-border hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      <SharedTooltipTrigger
+        render={
+          <Link
+            to="/usage"
+            className="group inline-flex h-7 items-center gap-2 rounded-full border border-border/70 bg-secondary/70 px-3 text-xs tabular-nums text-foreground outline-hidden transition-colors hover:border-border hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          />
+        }
+        label={usageTooltip}
       >
+        {usageCostUsd !== null ? (
+          <span className="text-muted-foreground">
+            <T>Today</T>
+          </span>
+        ) : null}
         <span
           className={
             usageCostUsd === null && !usageIsPending ? "text-muted-foreground" : "font-semibold"
@@ -167,12 +185,16 @@ export function HomeDashboardFleetStrip({
           )}
         </span>
         {usageTotalTokens > 0 ? (
-          <span className="text-muted-foreground">{formatTokens(usageTotalTokens, locale)}</span>
+          <span className="text-muted-foreground">
+            <T>
+              <Var>{formatTokens(usageTotalTokens, locale)}</Var> tok
+            </T>
+          </span>
         ) : null}
         {showPartialCoverage ? (
           <span className="text-2xs text-muted-foreground">
             <T>
-              <Var>{usageReportingCount}</Var>/<Var>{usageTotalEnvironments}</Var>
+              <Var>{usageReportingCount}</Var>/<Var>{usageTotalEnvironments}</Var> machines
             </T>
           </span>
         ) : null}
@@ -187,7 +209,7 @@ export function HomeDashboardFleetStrip({
           </Badge>
         ) : null}
         <ArrowUpRightIcon className="size-3 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-      </Link>
+      </SharedTooltipTrigger>
     </section>
   );
 }

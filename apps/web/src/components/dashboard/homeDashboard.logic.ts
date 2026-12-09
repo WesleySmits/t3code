@@ -13,15 +13,24 @@ import {
   threadWokeAt,
 } from "@t3tools/client-runtime/state/thread-settled";
 import { hasUnseenCompletion } from "@t3tools/client-runtime/state/thread-status";
-import type {
-  EnvironmentId,
-  ServerProviderUsageWindow,
-  ThreadId,
-  ThreadPullRequestLink,
+import {
+  PROVIDER_DISPLAY_NAMES,
+  type EnvironmentId,
+  type ServerProvider,
+  type ServerProviderUsageWindow,
+  type ThreadId,
+  type ThreadPullRequestLink,
 } from "@t3tools/contracts";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
-import { remainingPercent } from "@t3tools/shared/usageLimits";
+import {
+  collectLimitAccounts,
+  collectLimitPools,
+  displayLimitWindows,
+  remainingPercent,
+  type LimitPoolWindow,
+  type LimitPresentations,
+} from "@t3tools/shared/usageLimits";
 
 import { isLatestRunSettled } from "../../session-logic";
 import { resolveThreadLastVisitedAt } from "../Sidebar.logic";
@@ -93,6 +102,40 @@ export interface DashboardQuotaWarning {
   readonly label: string;
   readonly windowLabel: string;
   readonly remainingPercent: number;
+}
+
+export type DashboardBurnRecommendation =
+  | "burn"
+  | "headroom"
+  | "on_pace"
+  | "session_tight"
+  | "conserve";
+
+export interface DashboardResetCreditSummary {
+  readonly availableCount: number;
+  readonly nextExpiresAtMs: number | null;
+  readonly label: string | null;
+}
+
+export interface DashboardQuotaBurnItem {
+  readonly id: string;
+  readonly driver: ServerProvider["driver"];
+  readonly title: string;
+  readonly windowLabel: string;
+  readonly remainingPercent: number;
+  readonly paceRemainingPercent: number | null;
+  readonly surplusPercent: number | null;
+  readonly nextResetAtMs: number | null;
+  readonly accountCount: number;
+  readonly sessionRemainingPercent: number | null;
+  readonly sessionResetAtMs: number | null;
+  readonly resetCredits: DashboardResetCreditSummary | null;
+  readonly recommendation: DashboardBurnRecommendation;
+}
+
+export interface DashboardQuotaBurnGuidance {
+  readonly items: readonly DashboardQuotaBurnItem[];
+  readonly topPick: DashboardQuotaBurnItem | null;
 }
 
 const DECISION_PRIORITY: Record<DashboardDecisionKind, number> = {
@@ -612,6 +655,244 @@ export function resolveHighestQuotaWarning(
     }
   }
   return tightest;
+}
+
+const BURN_RECOMMENDATION_RANK: Record<DashboardBurnRecommendation, number> = {
+  burn: 0,
+  headroom: 1,
+  on_pace: 2,
+  session_tight: 3,
+  conserve: 4,
+};
+
+const GENERIC_WINDOW_LABEL_RE =
+  /^(weekly|monthly|session|overall|5[- ]?h(?:our)?s?|7[- ]?d(?:ay)?s?)$/i;
+
+function antigravityBucketKey(window: Pick<LimitPoolWindow, "id" | "label">): string | null {
+  const prefix = window.id.match(/^(gemini|3p)(?:[-_]|$)/i)?.[1]?.toLowerCase();
+  if (prefix) return prefix;
+  const label = window.label.toLowerCase();
+  if (label.includes("gemini")) return "gemini";
+  if (label.includes("claude") || label.includes("gpt") || label.includes("3p")) return "3p";
+  return null;
+}
+
+function formatBurnItemTitle(driver: ServerProvider["driver"], windowLabel: string): string {
+  const providerName = PROVIDER_DISPLAY_NAMES[driver] ?? String(driver);
+  const cleanedLabel = windowLabel
+    .replace(/\s*[·-]\s*(weekly|monthly|7[- ]?days?|5[- ]?hours?|session)$/i, "")
+    .trim();
+  if (!cleanedLabel || GENERIC_WINDOW_LABEL_RE.test(cleanedLabel)) {
+    return providerName;
+  }
+  if (cleanedLabel.toLowerCase().startsWith(providerName.toLowerCase())) {
+    return cleanedLabel;
+  }
+  const shortProvider = providerName === "Claude Code" ? "Claude" : providerName;
+  return `${shortProvider} · ${cleanedLabel}`;
+}
+
+const RESET_CREDIT_URGENT_MS = 72 * 60 * 60 * 1000;
+
+function isFableWindow(window: Pick<LimitPoolWindow, "id" | "label">): boolean {
+  return /fable/i.test(window.id) || /fable/i.test(window.label);
+}
+
+function optionAppliesToWindow(
+  optionLabel: string,
+  window: Pick<LimitPoolWindow, "id" | "kind" | "label">,
+): boolean {
+  const lower = optionLabel.toLowerCase();
+  if (isFableWindow(window)) {
+    return lower.includes("fable");
+  }
+  if (window.kind === "session") {
+    return lower.includes("5-hour") || lower.includes("session") || lower.includes("full");
+  }
+  return !lower.includes("fable") && !lower.includes("5-hour") && !lower.includes("session");
+}
+
+function resolveMatchingResetCredits(
+  window: LimitPoolWindow,
+  isPrimaryFallbackWindow: boolean,
+  nowMs: number,
+): DashboardResetCreditSummary | null {
+  let availableCount = 0;
+  let nextExpiresAtMs: number | null = null;
+  const labels = new Set<string>();
+
+  for (const member of window.members) {
+    const credits = member.account.limits.resetCredits;
+    if (!credits || credits.availableCount <= 0) continue;
+
+    if (credits.options && credits.options.length > 0) {
+      for (const option of credits.options) {
+        if (option.availableCount <= 0 || !optionAppliesToWindow(option.label, window)) continue;
+        const expiresMs = option.expiresAt ? Date.parse(option.expiresAt) : Number.NaN;
+        if (Number.isFinite(expiresMs) && expiresMs <= nowMs) continue;
+        availableCount += option.availableCount;
+        labels.add(option.label);
+        if (Number.isFinite(expiresMs)) {
+          nextExpiresAtMs =
+            nextExpiresAtMs === null ? expiresMs : Math.min(nextExpiresAtMs, expiresMs);
+        }
+      }
+      continue;
+    }
+
+    if (!isPrimaryFallbackWindow) continue;
+    const expiresMs = credits.nextExpiresAt ? Date.parse(credits.nextExpiresAt) : Number.NaN;
+    if (Number.isFinite(expiresMs) && expiresMs <= nowMs) continue;
+    availableCount += credits.availableCount;
+    if (Number.isFinite(expiresMs)) {
+      nextExpiresAtMs = nextExpiresAtMs === null ? expiresMs : Math.min(nextExpiresAtMs, expiresMs);
+    }
+  }
+
+  if (availableCount <= 0) return null;
+  return {
+    availableCount,
+    nextExpiresAtMs,
+    label: labels.size === 1 ? [...labels][0]! : null,
+  };
+}
+
+function hasUrgentResetCredit(item: DashboardQuotaBurnItem, nowMs: number): boolean {
+  const expiresAt = item.resetCredits?.nextExpiresAtMs ?? null;
+  return expiresAt !== null && expiresAt > nowMs && expiresAt - nowMs <= RESET_CREDIT_URGENT_MS;
+}
+
+export function resolveQuotaBurnGuidance(
+  presentations: LimitPresentations,
+  nowMs: number,
+): DashboardQuotaBurnGuidance {
+  if (presentations.size === 0 || Number.isNaN(nowMs)) {
+    return { items: [], topPick: null };
+  }
+  const accounts = collectLimitAccounts(presentations);
+  if (accounts.length === 0) {
+    return { items: [], topPick: null };
+  }
+  const pools = collectLimitPools(accounts, nowMs);
+  const items: DashboardQuotaBurnItem[] = [];
+
+  for (const pool of pools) {
+    const windows = displayLimitWindows(pool);
+    if (windows.length === 0) continue;
+
+    const renewalWindows = windows.filter(
+      (window) => window.kind === "weekly" || window.kind === "monthly",
+    );
+    const sessionWindows = windows.filter((window) => window.kind === "session");
+    const targetWindows = renewalWindows.length > 0 ? renewalWindows : windows;
+    const primaryFallbackWindowId =
+      (targetWindows.find((window) => !isFableWindow(window)) ?? targetWindows[0])?.id ?? null;
+
+    for (const window of targetWindows) {
+      const matchingSession =
+        window.kind === "session"
+          ? null
+          : (sessionWindows.find((candidate) => {
+              if (pool.driver !== "antigravity") return true;
+              const targetBucket = antigravityBucketKey(window);
+              const sessionBucket = antigravityBucketKey(candidate);
+              return (
+                targetBucket === null || sessionBucket === null || targetBucket === sessionBucket
+              );
+            }) ?? null);
+
+      const tightSession =
+        matchingSession !== null && matchingSession.remainingPercent <= 20 ? matchingSession : null;
+      const surplusPercent =
+        window.paceRemainingPercent !== null
+          ? window.remainingPercent - window.paceRemainingPercent
+          : null;
+      const resetCredits = resolveMatchingResetCredits(
+        window,
+        window.id === primaryFallbackWindowId,
+        nowMs,
+      );
+      const urgentReset =
+        resetCredits !== null &&
+        resetCredits.nextExpiresAtMs !== null &&
+        resetCredits.nextExpiresAtMs - nowMs <= RESET_CREDIT_URGENT_MS;
+
+      let recommendation: DashboardBurnRecommendation;
+      if (window.remainingPercent <= 20) {
+        recommendation = "conserve";
+      } else if (tightSession !== null) {
+        recommendation = "session_tight";
+      } else if (urgentReset || (resetCredits !== null && resetCredits.availableCount >= 2)) {
+        recommendation = "burn";
+      } else if (window.pace === "under") {
+        const resettingSoon =
+          window.paceRemainingPercent !== null && window.paceRemainingPercent <= 35;
+        recommendation =
+          surplusPercent !== null &&
+          (surplusPercent >= 20 || (surplusPercent >= 10 && resettingSoon))
+            ? "burn"
+            : "headroom";
+      } else if (window.pace === "ahead") {
+        recommendation = "conserve";
+      } else {
+        recommendation = "on_pace";
+      }
+
+      items.push({
+        id: `${pool.driver}:${window.id}`,
+        driver: pool.driver,
+        title: formatBurnItemTitle(pool.driver, window.label),
+        windowLabel: window.label,
+        remainingPercent: window.remainingPercent,
+        paceRemainingPercent: window.paceRemainingPercent,
+        surplusPercent,
+        nextResetAtMs: window.resets[0]?.at ?? null,
+        accountCount: window.members.length,
+        sessionRemainingPercent: tightSession ? tightSession.remainingPercent : null,
+        sessionResetAtMs: tightSession ? (tightSession.resets[0]?.at ?? null) : null,
+        resetCredits,
+        recommendation,
+      });
+    }
+  }
+
+  items.sort((left, right) => {
+    const rankDiff =
+      BURN_RECOMMENDATION_RANK[left.recommendation] -
+      BURN_RECOMMENDATION_RANK[right.recommendation];
+    if (rankDiff !== 0) return rankDiff;
+
+    if (left.recommendation === "burn" || left.recommendation === "headroom") {
+      const leftUrgent = hasUrgentResetCredit(left, nowMs);
+      const rightUrgent = hasUrgentResetCredit(right, nowMs);
+      if (leftUrgent !== rightUrgent) return leftUrgent ? -1 : 1;
+      if (leftUrgent && rightUrgent) {
+        const leftExp = left.resetCredits?.nextExpiresAtMs ?? Number.POSITIVE_INFINITY;
+        const rightExp = right.resetCredits?.nextExpiresAtMs ?? Number.POSITIVE_INFINITY;
+        if (leftExp !== rightExp) return leftExp - rightExp;
+      }
+      const surplusDiff = (right.surplusPercent ?? 0) - (left.surplusPercent ?? 0);
+      if (surplusDiff !== 0) return surplusDiff;
+      const leftReset = left.nextResetAtMs ?? Number.POSITIVE_INFINITY;
+      const rightReset = right.nextResetAtMs ?? Number.POSITIVE_INFINITY;
+      if (leftReset !== rightReset) return leftReset - rightReset;
+      return right.remainingPercent - left.remainingPercent;
+    }
+
+    if (left.recommendation === "conserve" || left.recommendation === "session_tight") {
+      const leftCap = left.sessionRemainingPercent ?? left.remainingPercent;
+      const rightCap = right.sessionRemainingPercent ?? right.remainingPercent;
+      if (leftCap !== rightCap) return leftCap - rightCap;
+    }
+
+    return right.remainingPercent - left.remainingPercent;
+  });
+
+  const topPick =
+    items.find((item) => item.recommendation === "burn" || item.recommendation === "headroom") ??
+    null;
+
+  return { items, topPick };
 }
 
 export function formatCompactDuration(
