@@ -38,9 +38,10 @@ import { ThreadGroupIcon } from "./ProjectFavicon";
 const GroupIconEditor = lazy(() => import("./ThreadGroupIconEditor"));
 
 type Thread = EnvironmentThreadShell;
-type Request =
+type GroupRequest =
   | { kind: "add"; threads: readonly Thread[] }
   | { kind: "rename" | "dissolve"; threads: readonly Thread[]; group: ThreadGroup };
+type Request = GroupRequest & { onApplied?: (threads: readonly Thread[]) => void };
 
 const useRequest = create<{ request: (Request & { key: string }) | null }>(() => ({
   request: null,
@@ -109,6 +110,7 @@ export function useSetThreadGroups() {
           gt`Check the connection and try again.`,
       });
     }
+    return failed === undefined;
   };
 }
 
@@ -166,7 +168,8 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
       request.kind === "add"
         ? request.threads
         : readThreadShells().filter((thread) => thread.group?.id === request.group.id);
-    await setGroups(targets.map((thread) => ({ thread, group: target })));
+    const applied = await setGroups(targets.map((thread) => ({ thread, group: target })));
+    if (applied) request.onApplied?.(targets);
     close();
   };
 
