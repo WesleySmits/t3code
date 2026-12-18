@@ -1,13 +1,31 @@
+import {
+  resolveSnoozePreset,
+  type SnoozePreset,
+} from "@t3tools/client-runtime/state/thread-settled";
+import { DEFAULT_SNOOZE_PRESETS, type SnoozePresetSetting } from "@t3tools/contracts/settings";
+import type { M } from "gt-react";
 import { useSyncExternalStore } from "react";
 
 type Member = { readonly environmentId: string; readonly projectId: string };
-export type ProjectDuration = "hour" | "sixty" | "today" | "custom";
+export type ProjectDuration = "hour" | "sixty" | "today" | "custom" | SnoozePreset;
+
+export function projectEvening(now: Date, presets: readonly SnoozePresetSetting[], resolve?: M) {
+  const isEvening = (preset: SnoozePresetSetting) =>
+    preset.kind === "at" && preset.day === "today" && preset.time >= "17:00";
+  const setting = presets.find(isEvening) ?? DEFAULT_SNOOZE_PRESETS.find(isEvening);
+  return setting ? resolveSnoozePreset(setting, now, undefined, resolve) : null;
+}
 
 export function memberKey(member: Member) {
   return JSON.stringify([member.environmentId, member.projectId]);
 }
 
 export function projectDeadline(choice: ProjectDuration, now: number, custom: string) {
+  if (typeof choice !== "string") {
+    // Keep the date the user saw, even if the editor stays open past midnight.
+    const wake = Date.parse(choice.snoozedUntil);
+    return wake > now ? wake : null;
+  }
   const end = new Date(now);
   switch (choice) {
     case "hour":

@@ -3,11 +3,12 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { partitionThreadList } from "@t3tools/client-runtime/state/thread-list";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
-import { T, Var, useGT, useLocale } from "gt-react";
+import { T, Var, useGT, useLocale, useMessages } from "gt-react";
 import { FolderIcon, MoonIcon, ArrowRightIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useSidebarProjectGroups } from "../../hooks/useSidebarProjectGroups";
+import { usePrimarySettings } from "../../hooks/useSettings";
 import type { EnvironmentPresentation } from "../../state/environments";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { Button } from "../ui/button";
@@ -22,6 +23,7 @@ import {
   currentProjectSnoozes,
   memberKey,
   projectDeadline,
+  projectEvening,
   updateProjectSnoozes,
   useProjectSnoozes,
   type ProjectDuration,
@@ -70,6 +72,10 @@ function SnoozeEditor({
     () => new Set(members.filter((m) => m.inScope).map((m) => m.key)),
   );
   const [duration, setDuration] = useState<ProjectDuration>("sixty");
+  // A local project snooze has one deadline across all selected machines.
+  const presets = usePrimarySettings((settings) => settings.snoozePresets);
+  const m = useMessages();
+  const evening = projectEvening(new Date(nowMs), presets, m);
   const [custom, setCustom] = useState("");
   const selected = members.filter((m) => chosen.has(m.key));
   const end = projectDeadline(duration, nowMs, custom);
@@ -80,7 +86,10 @@ function SnoozeEditor({
     today: gt`Today`,
     custom: gt`Custom…`,
   };
-  const options: ProjectDuration[] = ["hour", "sixty", "today", "custom"];
+  const options: ProjectDuration[] = ["hour", "sixty"];
+  if (evening) options.push(evening);
+  options.push("today", "custom");
+  const selectedOption = typeof duration === "string" ? duration : duration.snoozedUntil;
   return (
     <div
       className="space-y-3 text-xs"
@@ -111,17 +120,20 @@ function SnoozeEditor({
         ))}
       </div>
       <div className="flex flex-wrap gap-1">
-        {options.map((option) => (
-          <Button
-            key={option}
-            size="xs"
-            variant={duration === option ? "secondary" : "ghost-muted"}
-            aria-pressed={duration === option}
-            onClick={() => setDuration(option)}
-          >
-            {labels[option]}
-          </Button>
-        ))}
+        {options.map((option) => {
+          const value = typeof option === "string" ? option : option.snoozedUntil;
+          return (
+            <Button
+              key={value}
+              size="xs"
+              variant={selectedOption === value ? "secondary" : "ghost-muted"}
+              aria-pressed={selectedOption === value}
+              onClick={() => setDuration(option)}
+            >
+              {typeof option === "string" ? labels[option] : option.label}
+            </Button>
+          );
+        })}
       </div>
       {duration === "custom" ? (
         <Input

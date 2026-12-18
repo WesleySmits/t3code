@@ -18,7 +18,7 @@ import {
 import type { LimitPresentations } from "@t3tools/shared/usageLimits";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
-import { memberKey, projectDeadline, readDeadlines } from "./projectSnooze";
+import { memberKey, projectDeadline, projectEvening, readDeadlines } from "./projectSnooze";
 
 import {
   classifyDashboardThreads,
@@ -1439,6 +1439,19 @@ describe("formatCompactDuration", () => {
 });
 
 describe("dashboard project snooze", () => {
+  it("uses the T3 evening time and never rolls a missed choice into tomorrow", () => {
+    const now = new Date(2026, 11, 18, 17, 59);
+    const six = new Date(2026, 11, 18, 18);
+    const shown = projectEvening(now, []);
+    expect(shown?.snoozedUntil).toBe(six.toISOString());
+    expect(projectEvening(six, [])).toBeNull();
+    if (!shown) throw new Error("Missing evening preset");
+    expect(projectDeadline(shown, now.getTime(), "")).toBe(six.getTime());
+    expect(projectDeadline(shown, six.getTime(), "")).toBeNull();
+    expect(projectEvening(six, [{ kind: "at", day: "today", time: "19:30" }])?.snoozedUntil).toBe(
+      new Date(2026, 11, 18, 19, 30).toISOString(),
+    );
+  });
   it("hides later threads of the selected project only, until its deadline", () => {
     const mac = { environmentId: "mac", projectId: "lib:one" };
     const rules = JSON.stringify([
