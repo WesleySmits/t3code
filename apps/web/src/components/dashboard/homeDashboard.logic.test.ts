@@ -18,6 +18,7 @@ import {
 import type { LimitPresentations } from "@t3tools/shared/usageLimits";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
+import { memberKey, projectDeadline, projectEvening, readDeadlines } from "./projectSnooze";
 
 import {
   classifyDashboardThreads,
@@ -1434,5 +1435,41 @@ describe("formatCompactDuration", () => {
     expect(formatCompactDuration("2026-12-08T11:54:00.000Z", nowMs)).toBe("6m");
     expect(formatCompactDuration("2026-12-08T10:45:00.000Z", nowMs)).toBe("1h 15m");
     expect(formatCompactDuration("2026-12-06T12:00:00.000Z", nowMs)).toBe("2d");
+  });
+});
+
+describe("dashboard project snooze", () => {
+  it("uses the T3 evening time and never rolls a missed choice into tomorrow", () => {
+    const now = new Date(2026, 11, 18, 17, 59);
+    const six = new Date(2026, 11, 18, 18);
+    const shown = projectEvening(now, []);
+    expect(shown?.snoozedUntil).toBe(six.toISOString());
+    expect(projectEvening(six, [])).toBeNull();
+    if (!shown) throw new Error("Missing evening preset");
+    expect(projectDeadline(shown, now.getTime(), "")).toBe(six.getTime());
+    expect(projectDeadline(shown, six.getTime(), "")).toBeNull();
+    expect(projectEvening(six, [{ kind: "at", day: "today", time: "19:30" }])?.snoozedUntil).toBe(
+      new Date(2026, 11, 18, 19, 30).toISOString(),
+    );
+  });
+  it("hides later threads of the selected project only, until its deadline", () => {
+    const mac = { environmentId: "mac", projectId: "lib:one" };
+    const rules = JSON.stringify([
+      [memberKey(mac), 200],
+      [memberKey({ environmentId: "mac", projectId: "two" }), 101],
+    ]);
+    const active = readDeadlines(rules, 101);
+    expect(active.size).toBe(1);
+    expect(active.has(memberKey({ ...mac }))).toBe(true);
+    expect(active.has(memberKey({ environmentId: "mac:lib", projectId: "one" }))).toBe(false);
+    expect(readDeadlines(rules, 200).size).toBe(0);
+    expect(readDeadlines("invalid", 101).size).toBe(0);
+  });
+  it("distinguishes this hour, sixty minutes and the next local midnight", () => {
+    const now = new Date(2026, 11, 18, 10, 42, 30).getTime();
+    expect(projectDeadline("hour", now, "")).toBe(new Date(2026, 11, 18, 11).getTime());
+    expect(projectDeadline("sixty", now, "")).toBe(now + 3600000);
+    expect(projectDeadline("today", now, "")).toBe(new Date(2026, 11, 19).getTime());
+    expect(projectDeadline("custom", now, "2026-12-18T10:42")).toBeNull();
   });
 });

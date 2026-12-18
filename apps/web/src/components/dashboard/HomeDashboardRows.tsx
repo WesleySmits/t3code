@@ -1,20 +1,16 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { resolveEnvironmentMachineKind } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
-import { T, Var, useGT } from "gt-react";
-import { CheckIcon, ClockIcon, GitBranchIcon, LayersIcon, TriangleAlertIcon } from "lucide-react";
+import { T, Var } from "gt-react";
+import { ClockIcon, GitBranchIcon, LayersIcon, TriangleAlertIcon } from "lucide-react";
 
 import type { EnvironmentPresentation } from "../../state/environments";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { Badge } from "../ui/badge";
-import { Button } from "../ui/button";
-import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import {
   formatCompactDuration,
-  type DashboardAttentionItem,
   type DashboardAttentionKind,
   type DashboardPrSummary,
   type DashboardRunningItem,
@@ -22,24 +18,6 @@ import {
 } from "./homeDashboard.logic";
 
 type BadgeVariant = "warning" | "info" | "error" | "success" | "secondary" | "outline";
-
-function attentionBadgeVariant(kind: DashboardAttentionKind): BadgeVariant {
-  switch (kind) {
-    case "approval":
-    case "woke":
-      return "warning";
-    case "input":
-    case "plan":
-      return "info";
-    case "failed":
-    case "limited":
-      return "error";
-    case "completed":
-      return "success";
-    case "guest":
-      return "secondary";
-  }
-}
 
 function runningBadgeVariant(stage: DashboardRunningStage): BadgeVariant {
   switch (stage) {
@@ -54,7 +32,7 @@ function runningBadgeVariant(stage: DashboardRunningStage): BadgeVariant {
   }
 }
 
-function AttentionBadgeLabel({ kind }: { readonly kind: DashboardAttentionKind }) {
+export function AttentionBadgeLabel({ kind }: { readonly kind: DashboardAttentionKind }) {
   switch (kind) {
     case "approval":
       return <T>Approval</T>;
@@ -232,128 +210,6 @@ function DashboardCardMeta({
         <span className="max-w-44 truncate font-mono text-2xs text-muted-foreground/80">
           {modelLabel}
         </span>
-      ) : null}
-    </div>
-  );
-}
-
-export function AttentionCard({
-  item,
-  projectName,
-  environment,
-  showEnvironment,
-  nowMs,
-  canSnoozeThread,
-  canSettleThread,
-  onSnooze,
-  onSettle,
-}: {
-  readonly item: DashboardAttentionItem;
-  readonly projectName: string;
-  readonly environment: EnvironmentPresentation | undefined;
-  readonly showEnvironment: boolean;
-  readonly nowMs: number;
-  readonly canSnoozeThread: boolean;
-  readonly canSettleThread: boolean;
-  readonly onSnooze: (thread: EnvironmentThreadShell) => void;
-  readonly onSettle: (thread: EnvironmentThreadShell) => void;
-}) {
-  const gt = useGT();
-  const threadRef = scopeThreadRef(item.thread.environmentId, item.thread.id);
-  const age = formatCompactDuration(item.activityAt, nowMs);
-  const showSettle =
-    canSettleThread &&
-    (item.kind === "completed" ||
-      item.kind === "failed" ||
-      item.kind === "limited" ||
-      item.kind === "woke");
-
-  return (
-    <div
-      className={
-        item.isNew
-          ? "group flex items-start gap-2 rounded-lg border border-border/70 border-l-2 border-l-primary bg-card/60 px-3 py-2.5 transition-colors hover:border-border hover:bg-accent/40"
-          : "group flex items-start gap-2 rounded-lg border border-border/70 bg-card/60 px-3 py-2.5 transition-colors hover:border-border hover:bg-accent/40"
-      }
-    >
-      <Link
-        to="/$environmentId/$threadId"
-        params={buildThreadRouteParams(threadRef)}
-        className="flex min-w-0 flex-1 flex-col gap-1.5 rounded-sm outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-      >
-        <div className="flex items-center gap-1.5">
-          <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-            {item.thread.title}
-          </span>
-          {item.isNew ? (
-            <Badge size="sm" variant="default">
-              <T>New</T>
-            </Badge>
-          ) : null}
-          <Badge size="sm" variant={attentionBadgeVariant(item.kind)}>
-            <AttentionBadgeLabel kind={item.kind} />
-          </Badge>
-        </div>
-
-        {item.reasonText || item.prSummary ? (
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            {item.reasonText ? (
-              <span
-                className={
-                  item.isErrorReason
-                    ? "min-w-0 truncate font-mono text-2xs text-destructive-foreground"
-                    : "min-w-0 truncate text-muted-foreground"
-                }
-              >
-                {item.reasonText}
-              </span>
-            ) : null}
-            {item.prSummary ? <PrStatusChip pr={item.prSummary} /> : null}
-          </div>
-        ) : null}
-
-        <DashboardCardMeta
-          projectName={projectName}
-          environment={environment}
-          showEnvironment={showEnvironment}
-          branch={item.thread.branch}
-          trailing={age}
-        />
-      </Link>
-
-      {canSnoozeThread || showSettle ? (
-        <div className="flex shrink-0 items-center gap-0.5 opacity-80 transition-opacity group-hover:opacity-100">
-          {canSnoozeThread ? (
-            <SharedTooltipTrigger
-              render={
-                <Button
-                  aria-label={gt`Snooze for 1 hour`}
-                  size="icon-xs"
-                  variant="ghost-muted"
-                  onClick={() => onSnooze(item.thread)}
-                >
-                  <ClockIcon />
-                </Button>
-              }
-              label={gt`Snooze 1h`}
-            />
-          ) : null}
-          {showSettle ? (
-            <SharedTooltipTrigger
-              render={
-                <Button
-                  aria-label={gt`Settle thread`}
-                  size="icon-xs"
-                  variant="ghost-muted"
-                  onClick={() => onSettle(item.thread)}
-                >
-                  <CheckIcon />
-                </Button>
-              }
-              label={gt`Settle`}
-            />
-          ) : null}
-        </div>
       ) : null}
     </div>
   );

@@ -62,12 +62,14 @@ function formatResetCountdown(
 
 const URGENT_EXPIRY_MS = 48 * 60 * 60 * 1000;
 
-function BurnQuotaCard({
+export function BurnQuotaCard({
   item,
   nowMs,
+  compact = false,
 }: {
   readonly item: DashboardQuotaBurnItem;
   readonly nowMs: number;
+  readonly compact?: boolean;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -110,9 +112,11 @@ function BurnQuotaCard({
     <Link
       to="/usage"
       className={
-        item.recommendation === "burn"
-          ? "group flex flex-col gap-2 rounded-lg border border-success/35 bg-card/80 px-3 py-2.5 outline-hidden transition-colors hover:border-success/60 hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-          : "group flex flex-col gap-2 rounded-lg border border-border/70 bg-card/50 px-3 py-2.5 outline-hidden transition-colors hover:border-border hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        compact
+          ? "group flex flex-col gap-2 border-t border-border/60 py-3.5 hover:bg-accent/20 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          : item.recommendation === "burn"
+            ? "group flex flex-col gap-2 rounded-lg border border-success/35 bg-card/80 px-3 py-2.5 outline-hidden transition-colors hover:border-success/60 hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            : "group flex flex-col gap-2 rounded-lg border border-border/70 bg-card/50 px-3 py-2.5 outline-hidden transition-colors hover:border-border hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       }
     >
       <div className="flex items-center justify-between gap-2">
@@ -124,9 +128,13 @@ function BurnQuotaCard({
             </span>
           ) : null}
         </div>
-        <Badge size="sm" variant={recommendationVariant(item)}>
-          <RecommendationLabel recommendation={item.recommendation} />
-        </Badge>
+        {compact ? (
+          <span className="text-lg font-semibold tabular-nums">{item.remainingPercent}%</span>
+        ) : (
+          <Badge size="sm" variant={recommendationVariant(item)}>
+            <RecommendationLabel recommendation={item.recommendation} />
+          </Badge>
+        )}
       </div>
 
       <SharedTooltipTrigger
@@ -134,16 +142,39 @@ function BurnQuotaCard({
           <div
             role="img"
             aria-label={tooltipText}
-            className="relative h-2 w-full rounded-full bg-muted"
+            className={
+              compact
+                ? "relative h-2.5 w-full bg-muted"
+                : "relative h-2 w-full rounded-full bg-muted"
+            }
           />
         }
         label={tooltipText}
       >
         {item.remainingPercent > 0 ? (
           <div
-            className="absolute inset-y-0 left-0 rounded-full"
-            style={{ width: `${item.remainingPercent}%`, backgroundColor: color }}
+            className={
+              compact ? "absolute inset-y-0 left-0" : "absolute inset-y-0 left-0 rounded-full"
+            }
+            style={{
+              width: `${item.remainingPercent}%`,
+              backgroundColor: compact
+                ? item.recommendation === "conserve" || item.recommendation === "session_tight"
+                  ? "var(--color-warning)"
+                  : "var(--color-success)"
+                : color,
+            }}
           />
+        ) : null}
+        {compact ? (
+          <svg
+            aria-hidden
+            className="absolute inset-0 size-full text-background"
+            viewBox="0 0 400 10"
+            preserveAspectRatio="none"
+          >
+            <path d="M0 5H400" stroke="currentColor" strokeWidth="10" strokeDasharray="2 8" />
+          </svg>
         ) : null}
         {paceTick !== null ? (
           <span
@@ -157,17 +188,22 @@ function BurnQuotaCard({
       <div className="flex items-center justify-between gap-2 text-2xs tabular-nums text-muted-foreground">
         <div className="flex items-center gap-1.5">
           <span className="font-medium text-foreground">
-            <T>
-              <Var>{item.remainingPercent}</Var>% left
-            </T>
+            {compact ? (
+              <RecommendationLabel recommendation={item.recommendation} />
+            ) : (
+              <T>
+                <Var>{item.remainingPercent}</Var>% left
+              </T>
+            )}
           </span>
-          {item.surplusPercent !== null && Math.abs(item.surplusPercent) >= 6 ? (
+          {item.surplusPercent !== null && (compact || Math.abs(item.surplusPercent) >= 6) ? (
             <span
               className={
                 item.surplusPercent > 0 ? "text-success-foreground" : "text-warning-foreground"
               }
             >
-              {item.surplusPercent > 0 ? `+${item.surplusPercent}%` : `${item.surplusPercent}%`}
+              {item.surplusPercent > 0 ? "+" : ""}
+              {item.surplusPercent} pp
             </span>
           ) : null}
         </div>
