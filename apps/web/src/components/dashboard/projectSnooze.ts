@@ -70,6 +70,31 @@ export function readDeadlines(raw: string | null, now: number): Deadlines {
   return result;
 }
 
+type SnoozeGroup = { key: string; memberProjectRefs: readonly Member[] };
+
+export function projectRuleKey(group: SnoozeGroup) {
+  return JSON.stringify(["project", group.key, "snooze"]);
+}
+
+// Older builds could snooze just one member. Keep the latest deadline for the whole project.
+export function groupDeadline(group: SnoozeGroup, rules: Deadlines) {
+  let end = rules.get(projectRuleKey(group)) ?? 0;
+  for (const ref of group.memberProjectRefs) {
+    end = Math.max(end, rules.get(memberKey(ref)) ?? 0);
+  }
+  return end || undefined;
+}
+
+export function snoozedMembers(groups: readonly SnoozeGroup[], rules: Deadlines) {
+  if (!rules.size) return rules;
+  const result = new Map(rules);
+  for (const group of groups) {
+    const end = groupDeadline(group, rules);
+    if (end) for (const ref of group.memberProjectRefs) result.set(memberKey(ref), end);
+  }
+  return result;
+}
+
 function readLocal() {
   try {
     return readDeadlines(localStorage.getItem(storageKey), Date.now());

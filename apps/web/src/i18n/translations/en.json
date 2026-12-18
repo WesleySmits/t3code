@@ -19664,19 +19664,88 @@
   ],
   "14c0cbf099871015": "In",
   "449d7c48b8113f6a": "Today",
+  "bd831a78e138f40e": "Find a project",
   "9fbb3d2dd833e0b3": "Wake time",
+  "4d91872a78353439": "1 thread",
+  "e2460ababc299292": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " threads"
+  ],
+  "604455a452e722e4": "Keep visible",
+  "257a53dca8539a36": "Choose which projects to hide. Nothing changes until you confirm.",
+  "c507c6635c6fc1e6": "Select matches",
+  "7bcf58ed913f9fc2": "Snooze until",
+  "2dd09447b15c24bc": "1 thread will be hidden",
+  "f47099b81eb6d1e4": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " threads will be hidden"
+  ],
+  "9c7d09bd50b76565": "All projects stay visible",
+  "95db690cc84a23bc": "1 stays visible",
+  "6da7eceb1b27ce44": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " stay visible"
+  ],
+  "e86e0b7cee9484b4": "0 selected",
+  "cf8ae1eb711f49c9": "1 pending request will also be hidden.",
+  "f18a5c3da52ce84d": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " pending requests will also be hidden."
+  ],
+  "b8de0d1e4aeffa17": "Includes new threads.",
   "ca5c390c687e18b3": "Project settings changed. Review your selection.",
-  "397f72875011e5c3": "Could not save project settings on this device.",
+  "c3849a6affac954a": "Could not save project settings.",
   "2ee7d1d2e1285323": ["Snooze ", ["_gt_1"]],
-  "0a448e6c1ee49e63": "Threads hidden",
   "3c1c68c75f0b28f1": "Runs continuing",
-  "c4687a779bf29d78": "Hidden requests",
-  "e7306387e3d6c336": "Includes new threads on this device. Voice and other devices are unchanged.",
+  "54ecfa06e8fa82bb": "Snooze selected",
   "20b5ba881f2a96be": "Choose a future time",
   "c77dbeb7f2fcc6ea": [
     "Snooze until ",
     {
       "i": 1,
+      "v": "v"
+    }
+  ],
+  "5f89e259a87fb285": [
+    "Snooze 1 project until ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "878619f254d8836a": [
+    "Snooze all ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " projects until ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "73800a4788b3ddb7": [
+    "Snooze ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " projects until ",
+    {
+      "i": 2,
       "v": "v"
     }
   ],

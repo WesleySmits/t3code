@@ -23,7 +23,8 @@ import { toastManager } from "../ui/toast";
 import type { DashboardAttentionItem, DashboardSnapshot } from "./homeDashboard.logic";
 import { HomeDashboardInbox, type DashboardActions } from "./HomeDashboardInbox";
 import { RunningCard } from "./HomeDashboardRows";
-import { memberKey, useProjectSnoozes } from "./projectSnooze";
+import { memberKey } from "./projectSnooze";
+import { useSnoozedMembers } from "./useProjectRules";
 import { HomeDashboardSuggestions, useDashboardSuggestions } from "./HomeDashboardSuggestions";
 import { HomeDashboardThreads } from "./HomeDashboardThreads";
 import {
@@ -78,7 +79,7 @@ export function HomeDashboardWorkspace({
     (thread) => !environmentFilter || thread.environmentId === environmentFilter,
   );
   const focusedOpen = machineOpen.filter((thread) => inDashboardScope(thread, focus));
-  const projectSnoozes = useProjectSnoozes();
+  const projectSnoozes = useSnoozedMembers();
   const allAttention = [...snapshot.decisions, ...snapshot.unread].filter(
     ({ thread }) => !projectSnoozes.has(memberKey(thread)),
   );

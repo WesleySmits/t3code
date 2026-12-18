@@ -18,7 +18,15 @@ import {
 import type { LimitPresentations } from "@t3tools/shared/usageLimits";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
-import { memberKey, projectDeadline, projectEvening, readDeadlines } from "./projectSnooze";
+import {
+  groupDeadline,
+  projectRuleKey,
+  snoozedMembers,
+  memberKey,
+  projectDeadline,
+  projectEvening,
+  readDeadlines,
+} from "./projectSnooze";
 
 import {
   classifyDashboardThreads,
@@ -1439,6 +1447,23 @@ describe("formatCompactDuration", () => {
 });
 
 describe("dashboard project snooze", () => {
+  it("applies one project rule to current and later members, independent of title", () => {
+    const first = { environmentId: "one", projectId: "lib" };
+    const second = { environmentId: "two", projectId: "lib-2" };
+    const group = { key: "repo", memberProjectRefs: [first] };
+    const deadlines = new Map([[projectRuleKey(group), 400]]);
+    const expanded = { ...group, memberProjectRefs: [first, second] };
+    const members = snoozedMembers([expanded], deadlines);
+    expect(members.get(memberKey(first))).toBe(400);
+    expect(members.get(memberKey(second))).toBe(400);
+    expect(groupDeadline({ ...expanded, key: "other" }, deadlines)).toBeUndefined();
+    const legacy = new Map([
+      [memberKey(first), 200],
+      [memberKey(second), 300],
+    ]);
+    expect(groupDeadline(expanded, legacy)).toBe(300);
+    expect(snoozedMembers([expanded], legacy).get(memberKey(first))).toBe(300);
+  });
   it("uses the T3 evening time and never rolls a missed choice into tomorrow", () => {
     const now = new Date(2026, 11, 18, 17, 59);
     const six = new Date(2026, 11, 18, 18);
