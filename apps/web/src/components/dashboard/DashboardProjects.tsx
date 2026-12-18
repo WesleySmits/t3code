@@ -3,18 +3,16 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { partitionThreadList } from "@t3tools/client-runtime/state/thread-list";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
-import { T, Var, useGT, useLocale, useMessages } from "gt-react";
+import { T, Var, useGT, useLocale } from "gt-react";
 import { FolderIcon, MoonIcon, ArrowRightIcon } from "lucide-react";
 import { useState } from "react";
 
-import { useSidebarProjectGroups } from "../../hooks/useSidebarProjectGroups";
-import { usePrimarySettings } from "../../hooks/useSettings";
+import { useSnoozeGroups } from "./useProjectRules";
+import { ProjectSnoozeEditor } from "./ProjectSnoozeEditor";
 import type { EnvironmentPresentation } from "../../state/environments";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { Button } from "../ui/button";
-import { Checkbox } from "../ui/checkbox";
-import { Dialog, DialogPopup, DialogTitle, DialogPanel } from "../ui/dialog";
-import { Input } from "../ui/input";
+import { Dialog, DialogPopup } from "../ui/dialog";
 import { toastManager } from "../ui/toast";
 import type { DashboardSnapshot, DashboardQuotaBurnGuidance } from "./homeDashboard.logic";
 import { AttentionBadgeLabel, PrStatusChip, RunningCard } from "./HomeDashboardRows";
@@ -22,22 +20,28 @@ import { BurnQuotaCard } from "./HomeDashboardBurnGuidance";
 import {
   currentProjectSnoozes,
   memberKey,
-  projectDeadline,
-  projectEvening,
+  projectRuleKey,
+  groupDeadline,
   updateProjectSnoozes,
   useProjectSnoozes,
-  type ProjectDuration,
 } from "./projectSnooze";
 
 interface Member {
   key: string;
   name: string;
-  machine: string;
   count: number;
   running: number;
   blocked: number;
   inScope: boolean;
   until: number | undefined;
+}
+
+function totals(members: readonly Member[]) {
+  return {
+    count: members.reduce((total, m) => total + m.count, 0),
+    running: members.reduce((total, m) => total + m.running, 0),
+    blocked: members.reduce((total, m) => total + m.blocked, 0),
+  };
 }
 
 function formatTime(ms: number, locale: string) {
@@ -51,134 +55,8 @@ function formatTime(ms: number, locale: string) {
 
 function focusEditor(node: HTMLDivElement | null) {
   if (!node) return;
-  node.querySelector<HTMLElement>('[role="checkbox"], button')?.focus({ preventScroll: true });
+  node.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
   node.scrollIntoView({ block: "nearest" });
-}
-
-function SnoozeEditor({
-  members,
-  nowMs,
-  save,
-  close,
-}: {
-  members: readonly Member[];
-  nowMs: number;
-  save: (keys: ReadonlySet<string>, end: number) => void;
-  close: () => void;
-}) {
-  const locale = useLocale();
-  const gt = useGT();
-  const [chosen, setChosen] = useState(
-    () => new Set(members.filter((m) => m.inScope).map((m) => m.key)),
-  );
-  const [duration, setDuration] = useState<ProjectDuration>("sixty");
-  // A local project snooze has one deadline across all selected machines.
-  const presets = usePrimarySettings((settings) => settings.snoozePresets);
-  const m = useMessages();
-  const evening = projectEvening(new Date(nowMs), presets, m);
-  const [custom, setCustom] = useState("");
-  const selected = members.filter((m) => chosen.has(m.key));
-  const end = projectDeadline(duration, nowMs, custom);
-  const blocked = selected.reduce((sum, m) => sum + m.blocked, 0);
-  const labels = {
-    hour: gt`This hour`,
-    sixty: gt`One hour`,
-    today: gt`Today`,
-    custom: gt`Custom…`,
-  };
-  const options: ProjectDuration[] = ["hour", "sixty"];
-  if (evening) options.push(evening);
-  options.push("today", "custom");
-  const selectedOption = typeof duration === "string" ? duration : duration.snoozedUntil;
-  return (
-    <div
-      className="space-y-3 text-xs"
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          event.stopPropagation();
-          close();
-        }
-      }}
-    >
-      <div className="max-h-56 space-y-1 overflow-y-auto">
-        {members.map((m) => (
-          <label key={m.key} className="flex items-center gap-2 py-1">
-            <Checkbox
-              checked={chosen.has(m.key)}
-              onCheckedChange={(checked) => {
-                const next = new Set(chosen);
-                if (checked) next.add(m.key);
-                else next.delete(m.key);
-                setChosen(next);
-              }}
-            />
-            <span className="min-w-0 flex-1 wrap-anywhere">
-              {m.name} · {m.machine}
-            </span>
-            <span className="text-muted-foreground">{m.count}</span>
-          </label>
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-1">
-        {options.map((option) => {
-          const value = typeof option === "string" ? option : option.snoozedUntil;
-          return (
-            <Button
-              key={value}
-              size="xs"
-              variant={selectedOption === value ? "secondary" : "ghost-muted"}
-              aria-pressed={selectedOption === value}
-              onClick={() => setDuration(option)}
-            >
-              {typeof option === "string" ? labels[option] : option.label}
-            </Button>
-          );
-        })}
-      </div>
-      {duration === "custom" ? (
-        <Input
-          type="datetime-local"
-          value={custom}
-          aria-label={gt`Wake time`}
-          onChange={(event) => setCustom(event.currentTarget.value)}
-        />
-      ) : null}
-      <p>
-        <T>Threads hidden</T> · {selected.reduce((sum, m) => sum + m.count, 0)} ·{" "}
-        <T>Runs continuing</T> · {selected.reduce((sum, m) => sum + m.running, 0)}
-      </p>
-      {blocked > 0 ? (
-        <p className="text-warning-foreground">
-          <T>Hidden requests</T> · {blocked}
-        </p>
-      ) : null}
-      <p className="text-muted-foreground">
-        <T>Includes new threads on this device. Voice and other devices are unchanged.</T>
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          size="sm"
-          disabled={selected.length === 0 || end === null}
-          onClick={() => {
-            const deadline = projectDeadline(duration, Date.now(), custom);
-            if (deadline !== null && selected.length)
-              save(new Set(selected.map((m) => m.key)), deadline);
-          }}
-        >
-          {end === null ? (
-            <T>Choose a future time</T>
-          ) : (
-            <T>
-              Snooze until <Var>{formatTime(end, locale)}</Var>
-            </T>
-          )}
-        </Button>
-        <Button size="sm" variant="ghost" onClick={close}>
-          <T>Cancel</T>
-        </Button>
-      </div>
-    </div>
-  );
 }
 
 export function DashboardProjects({
@@ -204,7 +82,7 @@ export function DashboardProjects({
   nowIso: string;
   guidance: DashboardQuotaBurnGuidance;
 }) {
-  const groups = useSidebarProjectGroups();
+  const groups = useSnoozeGroups();
   const locale = useLocale();
   const gt = useGT();
   const snoozes = useProjectSnoozes();
@@ -214,22 +92,27 @@ export function DashboardProjects({
   const machineLabels = new Map(environments.map((env) => [env.environmentId, env.label]));
   const index = new Map<string, Member>();
   const rows = groups.map((group) => {
+    const until = groupDeadline(group, snoozes);
     const members = group.memberProjectRefs.map((ref) => {
       const key = memberKey(ref);
       const m: Member = {
         key,
-        name: group.displayName,
-        machine: machineLabels.get(ref.environmentId) ?? ref.environmentId,
+        name: group.label,
         count: 0,
         running: 0,
         blocked: 0,
         inScope: filter === null || filter === ref.environmentId,
-        until: snoozes.get(key),
+        until,
       };
       index.set(key, m);
       return m;
     });
-    return { id: group.projectKey, title: group.displayName, members };
+    return {
+      id: projectRuleKey(group),
+      title: group.label,
+      members,
+      until,
+    };
   });
   for (const thread of [
     ...partition.pinnedThreads,
@@ -254,27 +137,25 @@ export function DashboardProjects({
     )
       member.blocked++;
   }
-  const active = rows
+  const available = rows
+    .filter((row) => !row.until)
     .map((row) => {
-      const available = row.members.filter((m) => !m.until);
-      const scoped = available.filter((m) => m.inScope);
+      const scoped = row.members.filter((m) => m.inScope);
       return {
         ...row,
-        available,
-        scoped,
-        count: scoped.reduce((total, m) => total + m.count, 0),
-        running: scoped.reduce((total, m) => total + m.running, 0),
-        blocked: scoped.reduce((total, m) => total + m.blocked, 0),
+        ...totals(scoped),
+        project: { id: row.id, title: row.title, ...totals(row.members) },
       };
     })
-    .filter((row) => row.count || row.running || row.blocked);
-  const hidden = [...index.values()].filter((m) => m.inScope && m.until);
+    .filter(({ project }) => project.count || project.running || project.blocked);
+  const active = available.filter((row) => row.count || row.running || row.blocked);
+  const hidden = rows.filter((row) => row.until);
   const localRuns = snapshot.running.filter((item) => item.countsAsLocalExecution);
   const next = [...snapshot.decisions, ...snapshot.unread].find(
-    ({ thread }) => live.has(thread.environmentId) && !snoozes.has(memberKey(thread)),
+    ({ thread }) => live.has(thread.environmentId) && !index.get(memberKey(thread))?.until,
   );
   const selected = next
-    ? active.find((row) => row.scoped.some((m) => m.key === memberKey(next.thread)))
+    ? active.find((row) => row.members.some((m) => m.key === memberKey(next.thread)))
     : undefined;
   const close = () => setEdit(null);
   const change = (keys: ReadonlySet<string>, end: number | null, expected: typeof snoozes) => {
@@ -285,7 +166,7 @@ export function DashboardProjects({
         title:
           result === "conflict"
             ? gt`Project settings changed. Review your selection.`
-            : gt`Could not save project settings on this device.`,
+            : gt`Could not save project settings.`,
       });
       if (result === "conflict" && edit) setEdit({ ...edit, before: currentProjectSnoozes() });
       return;
@@ -293,9 +174,10 @@ export function DashboardProjects({
     setUndo(end ? { keys, end } : null);
     close();
   };
-  const editor = (members: Member[]) => (
-    <SnoozeEditor
-      members={members}
+  const editor = (projects: typeof active) => (
+    <ProjectSnoozeEditor
+      projects={projects.map((row) => row.project)}
+      bulk={edit?.group === null}
       nowMs={nowMs}
       close={close}
       save={(keys, end) => change(keys, end, edit?.before ?? snoozes)}
@@ -332,7 +214,7 @@ export function DashboardProjects({
         <Button
           variant="outline"
           size="sm"
-          disabled={!active.length}
+          disabled={!available.length}
           onClick={() => setEdit({ group: null, before: snoozes })}
         >
           <MoonIcon />
@@ -406,7 +288,7 @@ export function DashboardProjects({
                   ref={focusEditor}
                   className="mb-3 rounded-md border border-border bg-muted/30 p-3"
                 >
-                  {editor(row.available)}
+                  {editor([row])}
                 </div>
               ) : null}
             </div>
@@ -416,23 +298,23 @@ export function DashboardProjects({
               <summary className="cursor-pointer py-2 text-muted-foreground">
                 <T>Snoozed projects</T> · {hidden.length}
               </summary>
-              {hidden.map((m) => (
+              {hidden.map((row) => (
                 <div
-                  key={m.key}
+                  key={row.id}
                   className="flex items-center justify-between gap-2 border-t border-border/60 py-2"
                 >
                   <div className="min-w-0">
-                    <p className="truncate">
-                      {m.name} · {m.machine}
-                    </p>
+                    <p className="truncate">{row.title}</p>
                     <p className="text-muted-foreground">
-                      {m.until ? formatTime(m.until, locale) : null}
+                      {row.until ? formatTime(row.until, locale) : null}
                     </p>
                   </div>
                   <Button
                     size="xs"
                     variant="ghost"
-                    onClick={() => change(new Set([m.key]), null, snoozes)}
+                    onClick={() =>
+                      change(new Set([row.id, ...row.members.map((m) => m.key)]), null, snoozes)
+                    }
                   >
                     <T>Restore now</T>
                   </Button>
@@ -510,13 +392,8 @@ export function DashboardProjects({
           if (!open) close();
         }}
       >
-        <DialogPopup>
-          <DialogTitle>
-            <T>Snooze projects</T>
-          </DialogTitle>
-          <DialogPanel>
-            {edit?.group === null ? editor(active.flatMap((row) => row.available)) : null}
-          </DialogPanel>
+        <DialogPopup className="max-w-[40rem] overflow-y-auto">
+          {edit?.group === null ? editor(available) : null}
         </DialogPopup>
       </Dialog>
     </div>

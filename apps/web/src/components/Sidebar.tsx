@@ -140,7 +140,8 @@ import {
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useProjectPin } from "../hooks/useProjectGroupUpdate";
 import { useSidebarProjectGroups } from "../hooks/useSidebarProjectGroups";
-import { memberKey, useProjectSnoozes } from "./dashboard/projectSnooze";
+import { memberKey } from "./dashboard/projectSnooze";
+import { useSnoozedMembers } from "./dashboard/useProjectRules";
 import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
 import { registerAdvanceToNextThread } from "../advanceToNextThread";
 import { registerSettleAndAdvance, registerSnoozeAndAdvance } from "../settleAndAdvance";
@@ -599,7 +600,7 @@ function useSidebarThreads(input: {
     clockKey: `${snoozeWakeClock}:${inboxReturnsVersion}`,
   });
 
-  const projectSnoozes = useProjectSnoozes();
+  const projectSnoozes = useSnoozedMembers();
   const visible = (thread: EnvironmentThreadShell) => !projectSnoozes.has(memberKey(thread));
   const pinnedThreads = projectSnoozes.size
     ? partition.pinnedThreads.filter(visible)
