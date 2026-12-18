@@ -24,7 +24,7 @@ import {
 const StoredStrings = Schema.Array(Schema.String);
 const EMPTY_STRINGS: readonly string[] = [];
 const UNCHECKED_KEY = "t3code:dashboard:suggestions:unchecked";
-export const DASHBOARD_SUGGESTION_EXCLUSIONS_KEY = "t3code:dashboard:suggestions:excluded";
+const DASHBOARD_SUGGESTION_EXCLUSIONS_KEY = "t3code:dashboard:suggestions:excluded";
 
 export function useDashboardSuggestions(threads: readonly EnvironmentThreadShell[]) {
   const [dismissed, setDismissed] = useLocalStorage(

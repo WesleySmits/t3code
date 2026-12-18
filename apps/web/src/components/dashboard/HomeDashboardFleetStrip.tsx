@@ -72,7 +72,7 @@ export function HomeDashboardFleetStrip({
         : gt`Today's spend and tokens across connected machines`;
 
   return (
-    <section className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-border/70 bg-card/60 px-3 py-2.5">
+    <section className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/70 pb-3">
       <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={gt`Machines`}>
         {machines.length > 1 ? (
           <button

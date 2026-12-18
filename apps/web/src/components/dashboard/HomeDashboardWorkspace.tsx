@@ -23,6 +23,7 @@ import { toastManager } from "../ui/toast";
 import type { DashboardAttentionItem, DashboardSnapshot } from "./homeDashboard.logic";
 import { HomeDashboardInbox, type DashboardActions } from "./HomeDashboardInbox";
 import { RunningCard } from "./HomeDashboardRows";
+import { memberKey, useProjectSnoozes } from "./projectSnooze";
 import { HomeDashboardSuggestions, useDashboardSuggestions } from "./HomeDashboardSuggestions";
 import { HomeDashboardThreads } from "./HomeDashboardThreads";
 import {
@@ -77,10 +78,15 @@ export function HomeDashboardWorkspace({
     (thread) => !environmentFilter || thread.environmentId === environmentFilter,
   );
   const focusedOpen = machineOpen.filter((thread) => inDashboardScope(thread, focus));
-  const allAttention = [...snapshot.decisions, ...snapshot.unread];
+  const projectSnoozes = useProjectSnoozes();
+  const allAttention = [...snapshot.decisions, ...snapshot.unread].filter(
+    ({ thread }) => !projectSnoozes.has(memberKey(thread)),
+  );
   const attention = new Map(allAttention.map((item) => [dashboardThreadKey(item.thread), item]));
   const focusedAttention = allAttention.filter((item) => inDashboardScope(item.thread, focus));
-  const proposals = useDashboardSuggestions(allOpen);
+  const proposals = useDashboardSuggestions(
+    machineOpen.filter((thread) => !projectSnoozes.has(memberKey(thread))),
+  );
   const canTriage = (thread: EnvironmentThreadShell) =>
     !busy &&
     threadTriagePermitted(thread.environmentId) &&

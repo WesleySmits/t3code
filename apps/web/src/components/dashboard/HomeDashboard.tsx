@@ -39,6 +39,7 @@ import {
 import { HomeDashboardBurnGuidance } from "./HomeDashboardBurnGuidance";
 import { HomeDashboardFleetStrip, type FleetMachineStatus } from "./HomeDashboardFleetStrip";
 import { HomeDashboardWorkspace } from "./HomeDashboardWorkspace";
+import { DashboardProjects } from "./DashboardProjects";
 
 const LAST_DASHBOARD_VISIT_KEY = "t3code:dashboard:last-visit-ms";
 
@@ -109,7 +110,7 @@ export function HomeDashboard() {
       window: makeWindow(1, new Date(effectiveNowMs), "day"),
     });
   }
-  const usage = useUsage(usageWindowState.window);
+  const [workspace, setWorkspace] = useState(false);
 
   const [selectedEnvironmentId, setSelectedEnvironmentId] = useState<EnvironmentId | null>(null);
   const [lastDashboardVisitMs] = useState(readLastDashboardVisitMs);
@@ -144,6 +145,7 @@ export function HomeDashboard() {
       : null;
 
   const projectByKey = buildProjectMap(projects);
+  const usage = useUsage(usageWindowState.window, activeFilter ? new Set([activeFilter]) : null);
   const allSnapshot = classifyDashboardThreads({
     threads,
     projects,
@@ -187,7 +189,11 @@ export function HomeDashboard() {
 
   const connectedEnvironmentIds = new Set(
     environments
-      .filter((environment) => environment.connection.phase === "connected")
+      .filter(
+        (environment) =>
+          environment.connection.phase === "connected" &&
+          (!activeFilter || activeFilter === environment.environmentId),
+      )
       .map((environment) => environment.environmentId),
   );
   const quotaWarning = resolveHighestQuotaWarning(providersByEnvironment, connectedEnvironmentIds);
@@ -224,22 +230,26 @@ export function HomeDashboard() {
     >
       <WorkspacePageHeader
         electron={isElectron}
-        className="justify-between border-b border-border/60"
+        className="@container/header justify-between border-b border-border/60"
       >
         <div className="flex min-w-0 items-baseline gap-2.5">
           <h1 className="truncate text-sm font-semibold tracking-tight text-foreground">
             <T>Dashboard</T>
           </h1>
           {dateHeading ? (
-            <span className="hidden truncate text-xs text-muted-foreground sm:inline">
+            <span className="hidden truncate text-xs text-muted-foreground @xl/header:inline">
               {dateHeading}
             </span>
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-1.5 [-webkit-app-region:no-drag]">
+          <Button size="sm" variant="ghost" onClick={() => setWorkspace(!workspace)}>
+            {workspace ? <T>Overview</T> : <T>Workspace</T>}
+          </Button>
           <Button
             size="sm"
             variant="ghost"
+            className="hidden @lg/header:inline-flex"
             onClick={() => {
               void navigate({ to: "/usage" });
             }}
@@ -258,7 +268,7 @@ export function HomeDashboard() {
               }}
             >
               <PlusIcon />
-              <span>
+              <span className="sr-only @md/header:not-sr-only">
                 <T>New thread</T>
               </span>
             </Button>
@@ -267,7 +277,7 @@ export function HomeDashboard() {
       </WorkspacePageHeader>
 
       <ScrollArea className="min-h-0 flex-1">
-        <WorkspacePageContainer width="expanded">
+        <WorkspacePageContainer width="expanded" className="gap-3 pt-3">
           <HomeDashboardFleetStrip
             machines={fleetMachines}
             selectedEnvironmentId={activeFilter}
@@ -280,25 +290,43 @@ export function HomeDashboard() {
             quotaWarning={warningCoveredByVisibleCards ? null : quotaWarning}
           />
 
-          <HomeDashboardBurnGuidance guidance={burnGuidance} nowMs={effectiveNowMs} />
+          {workspace ? (
+            <>
+              <HomeDashboardBurnGuidance guidance={burnGuidance} nowMs={effectiveNowMs} />
 
-          <HomeDashboardWorkspace
-            threads={threads}
-            projects={projectByKey}
-            environments={environments}
-            delegatedUnderParent={delegatedUnderParent}
-            supportedEnvironments={serverConfigs}
-            environmentFilter={activeFilter}
-            syncing={fleetMachines.some(
-              ({ environment, isLive }) =>
-                (!activeFilter || environment.environmentId === activeFilter) &&
-                environment.connection.phase === "connected" &&
-                !isLive,
-            )}
-            snapshot={snapshot}
-            nowIso={nowIso}
-            nowMs={effectiveNowMs}
-          />
+              <HomeDashboardWorkspace
+                threads={threads}
+                projects={projectByKey}
+                environments={environments}
+                delegatedUnderParent={delegatedUnderParent}
+                supportedEnvironments={serverConfigs}
+                environmentFilter={activeFilter}
+                syncing={fleetMachines.some(
+                  ({ environment, isLive }) =>
+                    (!activeFilter || environment.environmentId === activeFilter) &&
+                    environment.connection.phase === "connected" &&
+                    !isLive,
+                )}
+                snapshot={snapshot}
+                nowIso={nowIso}
+                nowMs={effectiveNowMs}
+              />
+            </>
+          ) : (
+            <DashboardProjects
+              key={activeFilter ?? "all"}
+              threads={threads}
+              delegatedUnderParent={delegatedUnderParent}
+              snapshot={snapshot}
+              allSnapshot={allSnapshot}
+              filter={activeFilter}
+              live={liveShellEnvironmentIds}
+              environments={environments}
+              guidance={burnGuidance}
+              nowMs={effectiveNowMs}
+              nowIso={nowIso}
+            />
+          )}
         </WorkspacePageContainer>
       </ScrollArea>
     </SidebarInset>
