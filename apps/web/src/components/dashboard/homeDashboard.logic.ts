@@ -28,6 +28,7 @@ import {
   collectLimitPools,
   displayLimitWindows,
   remainingPercent,
+  type LimitAccount,
   type LimitPoolWindow,
   type LimitPresentations,
 } from "@t3tools/shared/usageLimits";
@@ -858,6 +859,7 @@ export function isQuotaWarningCoveredByVisibleCards(
 export function resolveQuotaBurnGuidance(
   presentations: LimitPresentations,
   nowMs: number,
+  transform?: (account: LimitAccount) => LimitAccount,
 ): DashboardQuotaBurnGuidance {
   if (presentations.size === 0 || Number.isNaN(nowMs)) {
     return { items: [], topPick: null };
@@ -866,7 +868,7 @@ export function resolveQuotaBurnGuidance(
   if (accounts.length === 0) {
     return { items: [], topPick: null };
   }
-  const pools = collectLimitPools(accounts, nowMs);
+  const pools = collectLimitPools(transform ? accounts.map(transform) : accounts, nowMs);
   const items: DashboardQuotaBurnItem[] = [];
 
   for (const pool of pools) {

@@ -67,6 +67,11 @@ export function CoreStatus() {
           )}
         </MenuTrigger>
         <MenuPopup align="end">
+          {online && state.quotaFailed && (
+            <div className="px-2 py-1 text-xs text-muted-foreground">
+              <T>Quota unavailable</T>
+            </div>
+          )}
           {online && state.overview && (
             <div className="px-2 py-1 text-xs text-muted-foreground">
               <T>Pulse</T> · {state.overview.revision} ·{" "}

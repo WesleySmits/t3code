@@ -417,6 +417,14 @@ export function collectHttpQuotaSources(presentations: Parameters<typeof collect
 }
 
 export function collectLimitAccounts(presentations: LimitPresentations): readonly LimitAccount[] {
+  return [...collectLimitAccountGroups(presentations).values()];
+}
+
+// The grouping key includes the resolved workspace and may contain private account data.
+export function collectLimitAccountGroups(
+  presentations: LimitPresentations,
+  report?: (key: string, environmentId: EnvironmentId) => void,
+): ReadonlyMap<string, LimitAccount> {
   const accounts = new Map<string, LimitAccount>();
   const creditSources = new Map<string, LimitAccount>();
   const hubRedeems = new Map<string, LimitAccount>();
@@ -494,7 +502,9 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
     const label = presentation.entry.target.label;
     for (const provider of providersWithLimits(presentation.serverConfig?.providers ?? [])) {
       if (!provider.usageLimits || limitsNotice(provider.usageLimits) !== null) continue;
-      merge(nativeRowKey(resolveKey, environmentId, provider), {
+      const group = nativeRowKey(resolveKey, environmentId, provider);
+      report?.(group, environmentId);
+      merge(group, {
         key: `${environmentId}:${provider.instanceId}`,
         driver: provider.driver,
         displayName: provider.displayName?.trim() || null,
@@ -520,7 +530,9 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
         // A resolved account already has an identity; its public key must stay distinct from others'.
         const hub = resolved ? `${environmentId}:${source.id}` : hubIdentity(environmentId, source);
         const key = `${hub}:${account.id}${account.workspaceId ? `:${account.workspaceId}` : ""}`;
-        merge(hubRowKey(resolveKey, environmentId, source, account), {
+        const group = hubRowKey(resolveKey, environmentId, source, account);
+        report?.(group, environmentId);
+        merge(group, {
           key,
           driver: account.driver,
           displayName: account.email ? null : hubAccountName(account),
@@ -544,7 +556,7 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
       }
     }
   }
-  return [...accounts.values()];
+  return accounts;
 }
 
 /** Hub accounts whose read failed and that no other report shows as a row, with their names. */

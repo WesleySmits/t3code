@@ -40,6 +40,8 @@ import { HomeDashboardBurnGuidance } from "./HomeDashboardBurnGuidance";
 import { HomeDashboardFleetStrip, type FleetMachineStatus } from "./HomeDashboardFleetStrip";
 import { HomeDashboardWorkspace } from "./HomeDashboardWorkspace";
 import { CoreStatus } from "./core/CoreStatus";
+import { useCore } from "./core/connection";
+import { applyQuota } from "./core/quota";
 import { DashboardProjects } from "./DashboardProjects";
 
 const LAST_DASHBOARD_VISIT_KEY = "t3code:dashboard:last-visit-ms";
@@ -203,7 +205,13 @@ export function HomeDashboard() {
       connectedEnvironmentIds.has(environmentId),
     ),
   );
-  const burnGuidance = resolveQuotaBurnGuidance(connectedLimitPresentations, effectiveNowMs);
+  const core = useCore();
+  const quota = core.overview?.quota;
+  const burnGuidance = resolveQuotaBurnGuidance(
+    connectedLimitPresentations,
+    effectiveNowMs,
+    quota ? (account) => applyQuota(account, core.mappings, quota, effectiveNowMs) : undefined,
+  );
 
   const warningCoveredByVisibleCards = isQuotaWarningCoveredByVisibleCards(
     quotaWarning,
