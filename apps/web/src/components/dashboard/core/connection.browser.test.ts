@@ -8,11 +8,15 @@ import {
   connectCore,
   disconnectCore,
   importLocal,
+  quotaPublisher,
   readCore,
   refreshCore,
   writeCore,
 } from "./connection";
 import { pulseChoice } from "./pulse";
+import { QuotaKeyUnavailable } from "./quotaKey";
+import { EnvironmentId, ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts";
+import type { LimitPresentations } from "@t3tools/shared/usageLimits";
 import { activeRules } from "./rules";
 
 const member = { environmentId: "one", projectId: "p1" };
@@ -105,6 +109,78 @@ describe("Core v1", () => {
       expect(selected).toBe(false);
       await screen.getByRole("button", { name: "one", exact: true }).click();
       expect(selected).toBe(true);
+    } finally {
+      disconnectCore();
+    }
+  });
+  it("publishes quota only with the profile's pseudonym key, never a fallback id", async () => {
+    const email = "person-a@example.test";
+    const limits: LimitPresentations = new Map([
+      [
+        EnvironmentId.make("one"),
+        {
+          entry: { target: { label: "Machine A" } },
+          serverConfig: {
+            providers: [
+              {
+                instanceId: ProviderInstanceId.make("codex"),
+                driver: ProviderDriverKind.make("codex"),
+                enabled: true,
+                installed: true,
+                version: null,
+                status: "ready" as const,
+                auth: { status: "authenticated" as const, email },
+                checkedAt: generatedAt,
+                models: [],
+                slashCommands: [],
+                skills: [],
+                usageLimits: {
+                  checkedAt: generatedAt,
+                  windows: [
+                    {
+                      id: "five_hour",
+                      kind: "session" as const,
+                      label: "Session",
+                      usedPercent: 40,
+                      windowDurationMins: 300,
+                      resetsAt: "2099-01-02T08:00:00Z",
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      ],
+    ]);
+    const sent: { accounts: { accountId: string; environmentIds: string[] }[] }[] = [];
+    using _fetch = stubGlobal("fetch", (url: string, init: RequestInit) => {
+      if (!url.endsWith("quota-snapshots/dashboard")) return serve(url);
+      const body = JSON.parse(String(init.body));
+      sent.push(body);
+      return Response.json({
+        status: "applied",
+        sourceRevision: body.sourceRevision,
+        revision: 81,
+      });
+    });
+    try {
+      await connectCore(session, "one");
+      await quotaPublisher(() => Promise.reject(new QuotaKeyUnavailable({})))(limits);
+      expect(sent).toEqual([]);
+      expect(readCore().quotaFailed).toBe(true);
+      const key = await crypto.subtle.generateKey(
+        { name: "HMAC", hash: "SHA-256", length: 256 },
+        false,
+        ["sign"],
+      );
+      await quotaPublisher(() => Promise.resolve(key))(limits);
+      expect(sent).toHaveLength(1);
+      expect(JSON.stringify(sent)).not.toContain(email);
+      expect(sent[0]?.accounts.map((a) => a.environmentIds)).toEqual([["local"]]);
+      expect(sent[0]?.accounts[0]?.accountId).toMatch(/^acct_[0-9a-f]{64}$/);
+      expect(readCore().quotaFailed).toBe(false);
+      expect(readCore().mappings.get("one:codex")?.accountId).toBe(sent[0]?.accounts[0]?.accountId);
     } finally {
       disconnectCore();
     }
