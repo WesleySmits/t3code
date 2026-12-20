@@ -7,7 +7,10 @@ import { T, Var, useGT, useLocale } from "gt-react";
 import { FolderIcon, MoonIcon, ArrowRightIcon } from "lucide-react";
 import { useState } from "react";
 
-import { useSnoozeGroups } from "./useProjectRules";
+import { readCore, useCore, writeCore } from "./core/connection";
+import { membersOf, matchingRules } from "./core/rules";
+import { pulseChoice } from "./core/pulse";
+import { useEffectiveRules, useSnoozeGroups } from "./useProjectRules";
 import { ProjectSnoozeEditor } from "./ProjectSnoozeEditor";
 import type { EnvironmentPresentation } from "../../state/environments";
 import { buildThreadRouteParams } from "../../threadRoutes";
@@ -23,7 +26,6 @@ import {
   projectRuleKey,
   groupDeadline,
   updateProjectSnoozes,
-  useProjectSnoozes,
 } from "./projectSnooze";
 
 interface Member {
@@ -85,9 +87,20 @@ export function DashboardProjects({
   const groups = useSnoozeGroups();
   const locale = useLocale();
   const gt = useGT();
-  const snoozes = useProjectSnoozes();
-  const [edit, setEdit] = useState<{ group: string | null; before: typeof snoozes } | null>(null);
-  const [undo, setUndo] = useState<{ keys: ReadonlySet<string>; end: number } | null>(null);
+  const snoozes = useEffectiveRules();
+  const core = useCore();
+  const revision = core.projects?.revision;
+  const locked = core.busy || (core.status !== "local" && core.status !== "online");
+  const [edit, setEdit] = useState<{
+    group: string | null;
+    before: typeof snoozes;
+    revision: number | undefined;
+  } | null>(null);
+  const [undo, setUndo] = useState<{
+    keys: ReadonlySet<string>;
+    end: number;
+    revision: number | undefined;
+  } | null>(null);
   const partition = partitionThreadList({ threads, delegatedUnderParent, now: nowIso });
   const machineLabels = new Map(environments.map((env) => [env.environmentId, env.label]));
   const index = new Map<string, Member>();
@@ -114,11 +127,12 @@ export function DashboardProjects({
       until,
     };
   });
-  for (const thread of [
+  const open = [
     ...partition.pinnedThreads,
     ...partition.activeThreads,
     ...partition.workingThreads,
-  ]) {
+  ];
+  for (const thread of open) {
     const member = index.get(memberKey(thread));
     if (member) member.count++;
   }
@@ -151,27 +165,65 @@ export function DashboardProjects({
   const active = available.filter((row) => row.count || row.running || row.blocked);
   const hidden = rows.filter((row) => row.until);
   const localRuns = snapshot.running.filter((item) => item.countsAsLocalExecution);
-  const next = [...snapshot.decisions, ...snapshot.unread].find(
-    ({ thread }) => live.has(thread.environmentId) && !index.get(memberKey(thread))?.until,
-  );
+  const visible = (thread: EnvironmentThreadShell) =>
+    live.has(thread.environmentId) && !index.get(memberKey(thread))?.until;
+  const attention = [...snapshot.decisions, ...snapshot.unread];
+  const pulse = core.overview
+    ? pulseChoice(core.overview, open.filter(visible), filter)
+    : undefined;
+  const next = pulse
+    ? {
+        ...attention.find(
+          (item) =>
+            item.thread.environmentId === pulse.thread.environmentId &&
+            item.thread.id === pulse.thread.id,
+        ),
+        ...pulse,
+      }
+    : core.status === "local"
+      ? attention.find(({ thread }) => visible(thread))
+      : undefined;
   const selected = next
     ? active.find((row) => row.members.some((m) => m.key === memberKey(next.thread)))
     : undefined;
   const close = () => setEdit(null);
-  const change = (keys: ReadonlySet<string>, end: number | null, expected: typeof snoozes) => {
-    const result = updateProjectSnoozes(keys, end, expected);
+  const change = async (
+    keys: ReadonlySet<string>,
+    end: number | null,
+    expected: typeof snoozes,
+  ) => {
+    const members = membersOf(groups, keys);
+    const remote =
+      end !== null || !!(core.projects && matchingRules(core.projects, members).length);
+    let result = locked
+      ? "unavailable"
+      : core.status !== "local" && remote
+        ? await writeCore(members, end, edit ? edit.revision : revision)
+        : updateProjectSnoozes(keys, end, expected);
+    if (result === "saved" && end === null && core.status === "online" && remote) {
+      const local = currentProjectSnoozes();
+      const remaining = new Set([...keys].filter((k) => local.has(k)));
+      if (remaining.size) result = updateProjectSnoozes(remaining, null, expected);
+    }
     if (result !== "saved") {
       toastManager.add({
         type: "error",
         title:
-          result === "conflict"
-            ? gt`Project settings changed. Review your selection.`
-            : gt`Could not save project settings.`,
+          result === "limit"
+            ? gt`Select up to 32 project members.`
+            : result === "conflict"
+              ? gt`Project settings changed. Review your selection.`
+              : gt`Could not save project settings.`,
       });
-      if (result === "conflict" && edit) setEdit({ ...edit, before: currentProjectSnoozes() });
+      if (result === "conflict" && edit)
+        setEdit({
+          ...edit,
+          before: currentProjectSnoozes(),
+          revision: readCore().projects?.revision,
+        });
       return;
     }
-    setUndo(end ? { keys, end } : null);
+    setUndo(end ? { keys, end, revision: readCore().projects?.revision } : null);
     close();
   };
   const editor = (projects: typeof active) => (
@@ -180,7 +232,8 @@ export function DashboardProjects({
       bulk={edit?.group === null}
       nowMs={nowMs}
       close={close}
-      save={(keys, end) => change(keys, end, edit?.before ?? snoozes)}
+      pending={locked}
+      save={(keys, end) => void change(keys, end, edit?.before ?? snoozes)}
     />
   );
   return (
@@ -214,21 +267,30 @@ export function DashboardProjects({
         <Button
           variant="outline"
           size="sm"
-          disabled={!available.length}
-          onClick={() => setEdit({ group: null, before: snoozes })}
+          disabled={locked || !available.length}
+          onClick={() => setEdit({ group: null, before: snoozes, revision })}
         >
           <MoonIcon />
           <T>Snooze projects</T>
         </Button>
       </div>
-      {undo && [...undo.keys].every((key) => snoozes.get(key) === undo.end) ? (
+      {undo &&
+      undo.revision === revision &&
+      [...undo.keys].every((key) =>
+        rows.some((row) => row.id === key && row.until === undo.end),
+      ) ? (
         <div role="status" className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span>
             <T>
               Snoozed until <Var>{formatTime(undo.end, locale)}</Var>
             </T>
           </span>
-          <Button variant="ghost" size="xs" onClick={() => change(undo.keys, null, snoozes)}>
+          <Button
+            variant="ghost"
+            size="xs"
+            disabled={locked}
+            onClick={() => void change(undo.keys, null, snoozes)}
+          >
             <T>Undo</T>
           </Button>
         </div>
@@ -273,10 +335,13 @@ export function DashboardProjects({
                 <Button
                   size="xs"
                   variant="ghost"
+                  disabled={locked}
                   aria-expanded={edit?.group === row.id}
                   aria-label={gt`Snooze ${row.title}`}
                   onClick={() =>
-                    setEdit(edit?.group === row.id ? null : { group: row.id, before: snoozes })
+                    setEdit(
+                      edit?.group === row.id ? null : { group: row.id, before: snoozes, revision },
+                    )
                   }
                 >
                   <MoonIcon />
@@ -312,8 +377,13 @@ export function DashboardProjects({
                   <Button
                     size="xs"
                     variant="ghost"
+                    disabled={locked}
                     onClick={() =>
-                      change(new Set([row.id, ...row.members.map((m) => m.key)]), null, snoozes)
+                      void change(
+                        new Set([row.id, ...row.members.map((m) => m.key)]),
+                        null,
+                        snoozes,
+                      )
                     }
                   >
                     <T>Restore now</T>
@@ -342,7 +412,7 @@ export function DashboardProjects({
         <section className="space-y-3 border-t border-border/60 pt-5">
           <div className="flex flex-wrap justify-between gap-2 text-xs">
             <span className="font-medium text-warning-foreground">
-              <AttentionBadgeLabel kind={next.kind} />
+              {pulse ? <T>Pulse</T> : next.kind ? <AttentionBadgeLabel kind={next.kind} /> : null}
             </span>
             <span className="text-muted-foreground">
               {selected?.title} · {machineLabels.get(next.thread.environmentId)}
@@ -376,7 +446,8 @@ export function DashboardProjects({
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => setEdit({ group: selected.id, before: snoozes })}
+                disabled={locked}
+                onClick={() => setEdit({ group: selected.id, before: snoozes, revision })}
               >
                 <T>
                   Snooze <Var>{selected.title}</Var>

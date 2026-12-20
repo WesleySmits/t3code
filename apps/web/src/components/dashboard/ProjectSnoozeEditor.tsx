@@ -80,11 +80,13 @@ export function ProjectSnoozeEditor({
   bulk,
   nowMs,
   save,
+  pending,
   close,
 }: {
   projects: ProjectChoice[];
   bulk: boolean;
   nowMs: number;
+  pending: boolean;
   save: (keys: ReadonlySet<string>, end: number) => void;
   close: () => void;
 }) {
@@ -310,7 +312,7 @@ export function ProjectSnoozeEditor({
           <Button
             size="sm"
             className="max-w-full whitespace-normal"
-            disabled={!count || end === null}
+            disabled={pending || !count || end === null}
             onClick={apply}
           >
             <MoonIcon />

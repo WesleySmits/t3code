@@ -11936,6 +11936,7 @@
   "923433741e1c10a2": "Ansluten",
   "55deb73d09aefc3a": "Väntar på godkännande…",
   "54749e4dbf685fcb": "Återansluter…",
+  "3250da003a67c48e": "Välj högst 32 projektmedlemmar.",
   "b07b9d75aebec21c": "This hour",
   "f8508fc9c7db919c": "One hour",
   "98d972592024c01a": "Kunde inte öppna länken",
@@ -19932,6 +19933,7 @@
   "b331747eaa1b01cd": "Restore now",
   "084196d20ff3835b": "Quota pacing",
   "7fe8f4fcf343f8b5": "No current quota data for this selection.",
+  "006e3299244f11ec": "Pulse",
   "12931284c1939ba9": [
     "Snooze ",
     {
@@ -23294,6 +23296,11 @@
   "819c3ca502415a0b": "Den lokala miljön är inaktiverad.",
   "79183ccad52902e4": "Terminalinmatning",
   "44d5235a44eca3e1": "Terminalens rullningshistorik",
+  "cc106f54a593293f": "Ogiltig sessionsfil för Core.",
+  "b403a6d118c43319": "Alla pauser kunde inte importeras. Granska de återstående lokala reglerna.",
+  "9c9a6ea7c8960867": "Core",
+  "788d544da2df7d62": "Öppna sessionsfil för Core",
+  "001af5bddeade11f": "Importera lokala pauser",
   "b10c32722fb81062": ["Bild ", ["number"]],
   "d27c0abf15356201": "Den här webbläsaren kan inte rita bilder.",
   "687612b219717474": "Förhandsvisningen är begränsad till presentationer med 1 till 500 bilder.",
