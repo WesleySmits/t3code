@@ -140,6 +140,8 @@ import {
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useProjectPin } from "../hooks/useProjectGroupUpdate";
 import { useSidebarProjectGroups } from "../hooks/useSidebarProjectGroups";
+import { memberKey } from "./dashboard/projectSnooze";
+import { useSnoozedMembers } from "./dashboard/useProjectRules";
 import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
 import { registerAdvanceToNextThread } from "../advanceToNextThread";
 import { registerSettleAndAdvance, registerSnoozeAndAdvance } from "../settleAndAdvance";
@@ -600,8 +602,18 @@ function useSidebarThreads(input: {
     clockKey: `${snoozeWakeClock}:${inboxReturnsVersion}`,
   });
 
-  const { pinnedThreads, activeThreads, workingThreads, snoozedThreads, settledThreads } =
-    partition;
+  const projectSnoozes = useSnoozedMembers();
+  const visible = (thread: EnvironmentThreadShell) => !projectSnoozes.has(memberKey(thread));
+  const pinnedThreads = projectSnoozes.size
+    ? partition.pinnedThreads.filter(visible)
+    : partition.pinnedThreads;
+  const activeThreads = projectSnoozes.size
+    ? partition.activeThreads.filter(visible)
+    : partition.activeThreads;
+  const workingThreads = projectSnoozes.size
+    ? partition.workingThreads.filter(visible)
+    : partition.workingThreads;
+  const { snoozedThreads, settledThreads } = partition;
   // Older settled threads load in pages; the shelf lists them only as far as they are loaded.
   const olderSettledShelf = useOlderSettledShelf({
     scopes: resolveOlderSettledScopes({
@@ -638,7 +650,13 @@ function useSidebarThreads(input: {
   const projectFolders =
     folderGroups === null
       ? null
-      : groupSidebarThreadsByProject(folderGroups, activeThreads, keepEmpty).map((folder) => {
+      : groupSidebarThreadsByProject(
+          folderGroups,
+          activeThreads,
+          (group) =>
+            keepEmpty(group) &&
+            group.memberProjectRefs.some((ref) => !projectSnoozes.has(memberKey(ref))),
+        ).map((folder) => {
           const collapsed = !resolveProjectExpanded(
             projectExpandedById,
             sidebarFolderExpansionKeys(folder.group),
@@ -683,6 +701,9 @@ function useSidebarThreads(input: {
   }
   return {
     ...partition,
+    pinnedThreads,
+    activeThreads,
+    workingThreads,
     workingShelfEnabled,
     threads,
     searchableThreads:

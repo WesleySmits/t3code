@@ -8400,7 +8400,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitud de cambios", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "solicitud de cambios",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8409,7 +8413,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitudes de cambios", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "solicitudes de cambios",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -9129,8 +9137,8 @@
   "636ff2633ab8e813": "Usar el frontend incluido",
   "e1ee7933d7e81c9e": "Informe de error",
   "dc51ec5b41e61ba0": "Inicio",
-  "a1c2e064ead9e88d": "No se pudo iniciar un hilo nuevo",
-  "c9f0735ef91f895b": "El proyecto sigue disponible. Vuelve a intentar abrir el borrador.",
+  "f2b4af56025672c8": "Dashboard",
+  "29f0824614831f53": "Overview",
   "b3036052b23a9f21": "No se pudo abrir el enlace",
   "967eb96bfc72256f": ["Vuelve a conectar ", ["label"], " para configurar sus proveedores."],
   "e005ab50ede7a5e6": "Conecta un entorno para configurar sus proveedores.",
@@ -11972,6 +11980,8 @@
   "923433741e1c10a2": "Conectado",
   "55deb73d09aefc3a": "Esperando aprobación…",
   "54749e4dbf685fcb": "Reconectando…",
+  "b07b9d75aebec21c": "This hour",
+  "f8508fc9c7db919c": "One hour",
   "98d972592024c01a": "No se pudo abrir el enlace",
   "66c2203e8ec53f5e": "No se pudo añadir el backend",
   "54012076139dd46f": "No se pudo añadir el backend.",
@@ -13627,7 +13637,17 @@
   "ec4bf0bce12d6b9c": "Vinculando...",
   "3e42814d5a07cf27": "Vincular",
   "2fa87a620c5db1e0": "Vincular pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " quiere fusionar en ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " quiere fusionar en ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "No se pudo guardar el acceso de los mantenedores",
   "0132728080519974": [
     "No se pudo copiar el enlace de la ",
@@ -15284,7 +15304,14 @@
   "90084d8fffa782d8": "Vinculada por ti",
   "d7ed527e069220cf": "Creada desde este hilo",
   "8f6d43742110dd63": "Vinculada por el agente",
-  "a3d03da7c8b9912e": ["vinculada", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "vinculada",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Encontrada en la pila",
   "edd5611a96a67013": "Descartada",
   "3d6039f3e56f6448": "Esperando el estado del host",
@@ -15317,10 +15344,24 @@
   "5f029a6440de2840": "Elementos vinculados no disponibles",
   "f4c3f09d10b451b3": "El entorno del hilo no está disponible.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " vinculada"], "other": [["count"], " vinculadas"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " vinculada"],
+        "other": [["count"], " vinculadas"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " abierta"], "other": [["count"], " abiertas"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " abierta"],
+        "other": [["count"], " abiertas"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Siguiendo: el agente se activa cuando terminan las comprobaciones, alguien comenta o la rama tiene conflictos",
   "15a560968264b0ed": "Abrir",
@@ -16013,7 +16054,16 @@
   "e05df18a60c4310e": "Política compartida",
   "1a242d5421628927": "Controla si el trabajo en segundo plano puede ejecutarse cuando vence un intervalo suscrito.",
   "77fdf9a4e5c0285d": "Actualiza en segundo plano el estado de las ramas remotas.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "segundo", "other": "segundos" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "segundo",
+        "other": "segundos"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalo de estado de los proveedores",
   "bae66b38e31db722": "Actualiza la disponibilidad, las versiones y el estado de autenticación de los proveedores. Las actualizaciones del catálogo de modelos siguen a las comprobaciones de actualización de proveedores.",
   "4105164e21ea3baf": "Monitor de energía del host",
@@ -16639,6 +16689,69 @@
   "b11c890761d84354": "Lista",
   "493685e264877b13": "Mostrando el acceso de",
   "5b2287f7b10cfa2f": "Sin conexión",
+  "42faa3833abdafcd": "Syncing",
+  "f6c66295449b0cdc": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " live"
+  ],
+  "2da393b5c44dfa5b": "High load",
+  "db046871e24073f1": "Today",
+  "478e85d1f1cc8d2d": "Usage unavailable",
+  "9cc9ca4636cf6146": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " tok"
+  ],
+  "95df5ad208cc7fbd": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "/",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " machines"
+  ],
+  "2105740b46cddc71": "Needs decision",
+  "4e96eef2d749f455": "Back from snooze",
+  "33db9717f03232b4": "Unread",
+  "d7fd5405856262ab": "Inbox",
+  "6e877b0f8c1cf78e": "Ungrouped",
+  "7b639c72736cc5a4": "Reminder",
+  "901e6da1e5becd04": "Ready to review",
+  "070a7d0e32045f40": "Rate limit",
+  "a400c4040bb2a105": "Approval",
+  "2d84f2abd5fe5225": "Plan ready",
+  "cd510d9826cff631": "Question",
+  "a3e3db5346dd7c0c": "Your reminder ended. Keep this thread open, snooze it again, or settle it.",
+  "3b32f749c0f474a3": "Open the thread to review and respond to the original request.",
+  "3034816a9b8cac27": "The result is ready to review in the original thread.",
+  "3159c4f6f80940f4": "Inbox",
+  "3247c7eafc07d2f5": [
+    "Settle ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " of",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "0abe870ba6d8918f": "Settle all",
+  "2769ade1e5eccf30": "New",
+  "328c62a91a5e9243": "Still syncing machines",
+  "2677495a56fe2bd2": "All caught up",
+  "43e6d5b948742ed5": "Group",
   "03f150efa96ec728": "Cambiar a Windows",
   "afc05571f465a89b": [
     "El backend de WSL no pudo iniciarse: ",
@@ -16675,6 +16788,22 @@
   "5e38f7b8074332c7": ["Quitar opción ", ["number"]],
   "3679cb3d5dfacae3": "Copiar opciones de un modelo integrado",
   "d4703b165d6e7c97": "Personalizado…",
+  "b188f79bf8ddc3ec": "Existing group",
+  "c2cb29128044e0d2": "New group",
+  "5f8d1552e8e77abe": "Add to existing group",
+  "5d846cc9c63119e5": "These titles have words in common with this group:",
+  "97057c3ca7351e2a": "These titles have words in common:",
+  "868ae64de04a02d0": "Unknown machine",
+  "2eda7007ced52b10": "Group suggestions",
+  "0877c38600e9810f": "Local machine learning compares title terms and learns from your existing groups. Nothing is sent outside this app.",
+  "5d99295de36cb50d": "Reset dismissed suggestions",
+  "74855b1be943c9f4": "Back to threads",
+  "f89dc524b18f80ee": "No confident suggestions right now. You can group threads manually or return after more related work appears.",
+  "f890146a188a88d1": "New group",
+  "d56a510f04dca85a": "Add to group",
+  "0a75196df2aa988a": "Create group",
+  "be7690f6b61f2615": "Only checked threads move",
+  "73f9d8d74f88e8fc": "Enable Thread groups in Labs for the selected machines and reconnect with permission to organize threads.",
   "a3ff891f04a7a07f": "Valores",
   "0eef76cf8ecee457": "Añadir valor",
   "ee21fef822c4f18b": "Nombre visible",
@@ -17622,6 +17751,8 @@
   "03ce9bea5f88ddbd": "Esta app no puede confirmar que sea una de tus máquinas. El código de emparejamiento que pegues se envía allí.",
   "30b696434167411f": "Vinculado",
   "80bbda74ee500b82": "Máquina",
+  "d764b779176ac55f": "Keep open",
+  "a4041294c608e5de": "Review request",
   "613383a88d730855": "Vincular varios entornos",
   "5b94e4df777b5267": ["Vincular varias máquinas desde ", ["source"]],
   "7a06c344a44a1337": "No seleccionar nada",
@@ -18090,6 +18221,8 @@
   ],
   "8e73b883d41d4102": "Desactivado",
   "f6a91589456cca50": "Aprobado",
+  "fb894694957ef741": "CI green",
+  "a94f4f487f873c7c": "Draft",
   "c92657bb7f2293ff": "Necesita aprobación",
   "f1e5c1be1ac92361": "Aprobar",
   "fcb5f3c4d4753326": "Esta conexión no puede aprobar comandos. Usa un cliente que pueda usar el terminal.",
@@ -19801,6 +19934,122 @@
   ],
   "14c0cbf099871015": "En",
   "449d7c48b8113f6a": "Hoy",
+  "bd831a78e138f40e": "Buscar un proyecto",
+  "9fbb3d2dd833e0b3": "Wake time",
+  "4d91872a78353439": "1 hilo",
+  "e2460ababc299292": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " hilos"
+  ],
+  "604455a452e722e4": "Mantener visible",
+  "257a53dca8539a36": "Elige qué proyectos ocultar. Nada cambia hasta que confirmes.",
+  "c507c6635c6fc1e6": "Elegir coincidencias",
+  "7bcf58ed913f9fc2": "Posponer hasta",
+  "2dd09447b15c24bc": "Se ocultará 1 hilo",
+  "f47099b81eb6d1e4": [
+    "Se ocultarán ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " hilos"
+  ],
+  "9c7d09bd50b76565": "Todos los proyectos seguirán visibles",
+  "95db690cc84a23bc": "1 seguirá visible",
+  "6da7eceb1b27ce44": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " seguirán visibles"
+  ],
+  "e86e0b7cee9484b4": "0 seleccionados",
+  "cf8ae1eb711f49c9": "También se ocultará 1 solicitud pendiente.",
+  "f18a5c3da52ce84d": [
+    "También se ocultarán ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " solicitudes pendientes."
+  ],
+  "b8de0d1e4aeffa17": "Incluye hilos nuevos.",
+  "ca5c390c687e18b3": "Project settings changed. Review your selection.",
+  "c3849a6affac954a": "No se pudo guardar la configuración del proyecto.",
+  "2ee7d1d2e1285323": ["Snooze ", ["_gt_1"]],
+  "3c1c68c75f0b28f1": "Runs continuing",
+  "54ecfa06e8fa82bb": "Posponer selección",
+  "20b5ba881f2a96be": "Choose a future time",
+  "c77dbeb7f2fcc6ea": [
+    "Snooze until ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "5f89e259a87fb285": [
+    "Posponer 1 proyecto hasta ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "878619f254d8836a": [
+    "Posponer los ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " proyectos hasta ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "73800a4788b3ddb7": [
+    "Posponer ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " proyectos hasta ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "2e72604f086cfa26": "Active runs",
+  "fc581c1b7981cb1d": "Last seen",
+  "35d848fd66382a79": "Snooze projects",
+  "217613c7d4c7b3ab": [
+    "Snoozed until ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "f510356291976f4f": "Undo",
+  "3a16e63273d7d383": "Projects",
+  "09c020d185037554": "Open threads",
+  "c5cd0e1682b54a26": "No visible projects in this selection.",
+  "7de6cc7b1fe0d9e6": "Threads",
+  "2543655df54b5176": "Active",
+  "d34263b6160d1ebb": "Requests",
+  "39b4070d872d2028": "Snooze",
+  "a19edfd5d4a6b98f": "Snoozed projects",
+  "b331747eaa1b01cd": "Restore now",
+  "084196d20ff3835b": "Quota pacing",
+  "7fe8f4fcf343f8b5": "No current quota data for this selection.",
+  "12931284c1939ba9": [
+    "Snooze ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "e5ff1b8fe8ba62ee": "Opciones de todos los menús de posponer, de la más próxima a la más lejana. Los días de la semana indican el siguiente después de hoy.",
   "afdaed9cb0f89a4b": "Restablecer las opciones de posponer al valor predeterminado",
   "66a753ad66627601": "Ya pasó por hoy",
@@ -20293,6 +20542,13 @@
   "80d58a3fd4e4212a": "Proyecto",
   "de770505be25f1ff": "Carpeta",
   "ada7b9a4d96959d2": "Hilo",
+  "204167c06dc9fb6e": "Status",
+  "e9f24a375252845b": "Age / wake",
+  "9053e179043d6fe4": "No threads match this view.",
+  "ffde7cc8a91bd16b": "open · settled hidden",
+  "3fe9728594a7340c": "Clear filters",
+  "9061c9db0c7c9863": "Rename group",
+  "1634e50a210ab224": "Dissolve group…",
   "3c0300c97b7abfeb": [
     {
       "i": 1,
@@ -20779,6 +21035,10 @@
   "19eb5d33bba23381": "La pasarela MCP está desactivada, así que los agentes no usan estos inicios de sesión.",
   "412211be51fc42c1": "La pasarela MCP está desactivada. Actívala en Experimentos para usar los inicios de sesión aquí.",
   "96a93da2b0cbb58c": "Abrir Experimentos",
+  "cc61c0e08d01bcfe": "All",
+  "c88195614589a1da": "Returned",
+  "0308bab3285da649": "Snoozed",
+  "ec9be44af75f2bc1": "Quiet 3d+",
   "1513719fec2eab1c": "Con sesión iniciada",
   "09699211838572a5": "Requiere inicio de sesión",
   "4cfc9c05b5b568d7": "Otros servidores",
@@ -20963,6 +21223,22 @@
   "f08f50f15e5fb4d4": "Gestionar clave",
   "a00f790f49e96b07": "No descargado",
   "5d91deb6e6c5cb88": "Listo",
+  "dd0e66edfc365dd3": ["Select ", ["title"]],
+  "051c299faaea96d1": "Groups",
+  "e84c63c6805cf289": "Suggestions",
+  "fdc22880521bfd95": "No groups yet",
+  "feebbe2e9178197c": "quiet for 3+ days",
+  "645840fee9b1419b": "ungrouped",
+  "06cc09ad0ac1bb69": "Review quiet threads",
+  "4597c0280af42889": "awake",
+  "f9ccddccd46d9bed": "snoozed",
+  "395167cb0883650d": "project",
+  "8525817d3d68153e": "projects",
+  "0bc03c19af94b1b4": "Focus here",
+  "19f49d6dd1bd57a7": "All machines",
+  "7483f232124b73b2": "selected",
+  "9c32433780998dba": "Group…",
+  "4f113bb0bc732b3d": "Clear",
   "d659486fcc3a2f0b": [
     "Tu primer dictado usa ",
     ["label"],
@@ -21472,6 +21748,7 @@
   "2fbd421139ce3c29": "Atrás",
   "c4828c33d09ed09c": "Adelante",
   "18600b36873c0a35": "Inicio de T3 Code",
+  "86fb10c3c29624a0": "Dashboard",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -21598,6 +21875,17 @@
     ]
   ],
   "5d951bbad16901a1": "Fijados",
+  "b1bde7ba0e1adb32": "Manage groups",
+  "2bbf0ffa4ce88acf": "Browse threads",
+  "a5c510be6394cee8": "All threads",
+  "536f22b18be19223": [["count"], " need you"],
+  "4c48c4eba49da3b2": "No requests",
+  "c6edb93c018fc296": "All open threads",
+  "9493d42e036ed159": "Find threads",
+  "9bfef7e9995d2dfe": "Find threads…",
+  "77b412babfa42110": "All machines",
+  "23fd5cfab259f5e1": "Select visible threads",
+  "0e9ffd524fc0f0ba": "Manage group",
   "c44f94c59e5d5430": [
     [
       "count",
@@ -21623,8 +21911,76 @@
   "9f20632581a1de90": "Fijar",
   "fcd14f3717170dae": "Desfijar",
   "8e800a9dfe7f9487": "Resolver",
+  "0a71cbf6e956724e": "View group",
+  "10702fec53746dce": "Syncing machines…",
+  "998a98e566ea871d": "There are no requests or reminders here.",
+  "cfadc17cd3ded991": "Approval",
+  "25971e402fcc1858": "Input",
+  "4d04bf9a6c45879e": "Guest",
+  "07d225dd405d3055": "Plan ready",
+  "1540d406b8621a27": "Rate limit",
+  "1168d0b54232a485": "Failed",
+  "3de97f48fc08fea5": "Woke",
+  "34ef403e58538506": "Unread",
+  "ff1728d6a7065373": "Working",
+  "5fa281c639117f55": "Starting",
+  "ee2e4562ff3c6874": "Waiting",
+  "515da1d82d6d5f04": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " is syncing"
+  ],
+  "a7c1b05e02bf7f52": "Machine is syncing",
+  "4230b4916e5e91f7": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " is reconnecting"
+  ],
+  "90682ae4a4c3d8d2": "Machine is reconnecting",
+  "e416b1a64f13d74d": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " disconnected while active"
+  ],
+  "1b3165c4b1a48045": "Machine disconnected while active",
+  "c69037861ee755c7": "Starting provider session",
+  "f354c59a1635ebbd": [
+    "Waiting on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " subagents"
+  ],
+  "474bfe7b15ace9a9": "Waiting on delegated thread",
+  "8b4664c8e6851576": "Waiting on background work",
+  "84b163796d7a6547": "Running on linked machine",
+  "86cc50feda921950": [
+    "Active run with ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " subagents"
+  ],
+  "e87af7d5dc199626": "Active run",
+  "6d7ada707cae4c31": "Conflicts",
+  "4dd2dbf710ffe71b": "CI failed",
   "dd46b84dfd8849bd": "Quitar de resueltos",
   "5c3e33c17a1c7cf2": "Reactivar",
+  "61b7c5b1e0c1c575": [
+    "Settle ",
+    ["count"],
+    " selected threads? You can undo each settled thread using its notice."
+  ],
+  "f66c599a3a43168f": "These threads changed. Review the selection and try again.",
+  "8cfd1cdbc773df82": "Running now",
   "f8fec76a8dea38d4": "Borrador sin enviar",
   "b0b811c800c8af57": "Desfijar hilo",
   "4851fe12e61ec84b": "Descartar notificación de reactivación",
@@ -22314,6 +22670,203 @@
     ]
   ],
   "19ace67a44293eba": "Uso",
+  "aed763efb0a6d555": "New thread",
+  "68ed5255df1ea299": [
+    ["remaining"],
+    "% left, ",
+    ["timeLeft"],
+    "% of window left (tick = even pace). Resets in ",
+    ["resetText"],
+    "."
+  ],
+  "cb4d00e0cf161329": [
+    ["remaining"],
+    "% left, ",
+    ["timeLeft"],
+    "% of window left (tick = even pace)."
+  ],
+  "c197f5cbd809375c": [["remaining"], "% left. Resets in ", ["resetText"], "."],
+  "f97dad6ec0b2b26a": [["remaining"], "% left."],
+  "7cc717a224ab1087": "Burn now",
+  "95c5ecfa716e1b78": "Headroom",
+  "844bcaadbf7e217f": "On pace",
+  "fb5000ed15a69129": "Session tight",
+  "1a39885e2992efb1": "Conserve",
+  "3ef5c308620f2dd2": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "% left"
+  ],
+  "f769de84d1b1107c": [
+    "5h ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "% · ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "3124ea443f4c3b8e": [
+    "5h ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "% left"
+  ],
+  "cc457596ac53bd2b": [
+    "Resets in ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "14d2e509cf29d8e0": "1 reset available",
+  "e3b4fd2cb60bb3bd": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " resets available"
+  ],
+  "93a449fd1c71ffd9": [
+    "exp. ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "3f844152e894f286": "1 5h reset",
+  "0030f9ce9c3e08b5": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 5h resets"
+  ],
+  "454eb6336c12b2ba": [
+    "Best headroom:",
+    " ",
+    {
+      "t": "strong",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " ",
+    "(",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    "% left · 1 reset expires in",
+    " ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    ")"
+  ],
+  "31a641bcaf3b97a0": [
+    "Best headroom:",
+    " ",
+    {
+      "t": "strong",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " ",
+    "(",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    "% left ·",
+    " ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    " resets, next expires in",
+    " ",
+    {
+      "i": 5,
+      "v": "v"
+    },
+    ")"
+  ],
+  "8192b0bfc1dcfe54": [
+    "Best headroom:",
+    " ",
+    {
+      "t": "strong",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " ",
+    "(",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    "% left, resets in ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    ", +",
+    {
+      "i": 5,
+      "v": "v"
+    },
+    "% under pace)"
+  ],
+  "8ce19808a8a7b290": [
+    "Best headroom:",
+    " ",
+    {
+      "t": "strong",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " ",
+    "(",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    "% left)"
+  ],
+  "06de1f6f47bd8fa3": "All provider windows are on pace or tight.",
+  "a7c04585baa846e9": "All limits",
+  "e97775356c7b6491": "Open daily usage and provider limits",
+  "41f63ee61c77fd3e": [
+    "Today's spend and tokens reported by ",
+    ["reporting"],
+    " of ",
+    ["total"],
+    " machines"
+  ],
+  "32d87fd3fb96dca0": "Today's spend and tokens across connected machines",
+  "ca4c9a2f87404e30": "Machines",
+  "a65ad03dda72be9a": "All",
+  "0eab238e81bbea44": "Reconnecting",
   "735721dc1728e03f": [
     "La estimación de API excluye ",
     {
@@ -22569,6 +23122,13 @@
   "5d8d278ff828102d": "Todos los flujos de trabajo",
   "3b0f1659172107e4": "Todos los tipos",
   "33f61ceb98a7f91d": "Más antiguas primero",
+  "9e1c076f1b763ad3": "Across your connected machines",
+  "c838af3c8d0b28ae": "Focused on",
+  "c7c8f2165b78eeea": "open",
+  "69cb254962a61acc": "requests outside focus",
+  "e31e743cd1867768": "Exit focus",
+  "9e06624808b38023": "Thread groups are off on some machines",
+  "bed981c6b2b995c9": "Enable Thread groups in Labs for each machine you want to organize. Its agents can also read and change groups. You choose whether to enable it.",
   "fafb84c35e1cd95d": "Más recientes primero",
   "5609160185fd6322": [
     "preguntada",
@@ -22644,6 +23204,7 @@
   "b64bad46b0393fcc": "leer la ejecución",
   "8779da9f65deb1b4": "filtrar",
   "115c69de3202f664": "Abrir",
+  "748bdfca24e20ff4": "Same checkout",
   "a7cada74ffde72c4": [
     [
       "count",
@@ -23724,8 +24285,21 @@
   "a0a40e4f3b7652dd": ["Entradas del ", ["label"]],
   "6bfbb7478e35f0f6": "diccionario",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" a través de ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " a través de ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "No se pudieron insertar las instrucciones de la habilidad. Elige un archivo de habilidad local completo y legible.",
   "c626556267b04869": "No se envió el dictado. Guarda de forma segura o elimina las claves del borrador original y vuelve a enviarlo.",
