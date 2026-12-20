@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 import { randomUUID } from "../../../lib/utils";
 import { useSyncExternalStore } from "react";
+import type { LimitPresentations } from "@t3tools/shared/usageLimits";
 import {
   currentProjectSnoozes,
   memberKey,
@@ -16,6 +17,7 @@ import {
   type Overview,
   type Projects,
 } from "./api";
+import { prepareQuota, type QuotaMapping } from "./quota";
 import {
   clearImport,
   importRequest,
@@ -36,6 +38,8 @@ type State = {
   projects: Projects | null;
   overview: Overview | null;
   deadlines: ReadonlyMap<string, number>;
+  mappings: QuotaMapping;
+  quotaFailed: boolean;
 };
 const cacheKey = "t3code:core:session-deadlines:v1";
 const initial: State = {
@@ -45,6 +49,8 @@ const initial: State = {
   overview: null,
   busy: false,
   deadlines: new Map(),
+  mappings: new Map(),
+  quotaFailed: false,
 };
 function resume(): State {
   try {
@@ -151,6 +157,8 @@ export async function connectCore(input: unknown, primaryId?: string) {
     status: "connecting",
     canRetry: true,
     overview: null,
+    mappings: new Map(),
+    quotaFailed: false,
   });
   await refreshCore();
 }
@@ -270,4 +278,43 @@ export function importLocal(groups: Parameters<typeof migrationBatches>[0]) {
       clearImport();
     }
   });
+}
+
+export function quotaPublisher() {
+  let last = "";
+  let lastSent = 0;
+  let sentTo: CoreClient | null = null;
+  let queued: LimitPresentations | null = null;
+  let running = false;
+  const publish = async (input: LimitPresentations) => {
+    const active = client;
+    if (!active || state.status !== "online") return;
+    if (running) {
+      queued = input;
+      return;
+    }
+    running = true;
+    try {
+      const prepared = await prepareQuota(input);
+      if (!prepared || active !== client) return;
+      const signature = JSON.stringify(prepared.payload);
+      if (active === sentTo && signature === last && Date.now() - lastSent < 120_000) return;
+      const sourceRevision = Math.max(Date.now(), lastSent + 1);
+      await active.publish({ ...prepared.payload, sourceRevision });
+      if (active !== client) return;
+      last = signature;
+      lastSent = sourceRevision;
+      sentTo = active;
+      update({ mappings: prepared.mappings, quotaFailed: false });
+      await refreshCore();
+    } catch {
+      if (active === client) update({ quotaFailed: true });
+    } finally {
+      running = false;
+      const next = queued;
+      queued = null;
+      if (next) void publish(next);
+    }
+  };
+  return publish;
 }
