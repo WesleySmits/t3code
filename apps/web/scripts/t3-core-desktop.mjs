@@ -13,6 +13,7 @@ const credential = /^t3c\.c-[a-f0-9]{16}\.[\w-]{43}$/;
 const routes = new Map([
   ["/v1/projects", "GET"],
   ["/v1/overview", "GET"],
+  ["/v1/thread-digests", "POST"],
   ["/v1/project-snoozes", "POST"],
   ["/v1/quota-snapshots/dashboard", "PUT"],
 ]);

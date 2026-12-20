@@ -7,6 +7,7 @@ import { ClockIcon, GitBranchIcon, LayersIcon, TriangleAlertIcon } from "lucide-
 import type { EnvironmentPresentation } from "../../state/environments";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
+import { SummaryRow } from "./core/ThreadSummary";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { Badge } from "../ui/badge";
 import {
@@ -234,52 +235,54 @@ export function RunningCard({
   const subagentCount = item.thread.runningSubagentCount ?? 0;
 
   return (
-    <Link
-      to="/$environmentId/$threadId"
-      params={buildThreadRouteParams(threadRef)}
-      className={
-        item.isLive
-          ? "flex flex-col gap-1.5 rounded-lg border border-border/70 bg-card/60 px-3 py-2.5 outline-hidden transition-colors hover:border-border hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-          : "flex flex-col gap-1.5 rounded-lg border border-dashed border-border/70 bg-card/40 px-3 py-2.5 opacity-75 outline-hidden transition-colors hover:border-border hover:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-      }
-    >
-      <div className="flex items-center gap-1.5">
-        <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
-          {item.thread.title}
-        </span>
-        {subagentCount > 0 ? (
-          <Badge size="sm" variant="outline">
-            <LayersIcon />
-            <span>+{subagentCount}</span>
+    <SummaryRow thread={item.thread}>
+      <Link
+        to="/$environmentId/$threadId"
+        params={buildThreadRouteParams(threadRef)}
+        className={
+          item.isLive
+            ? "flex flex-col gap-1.5 rounded-lg border border-border/70 bg-card/60 px-3 py-2.5 outline-hidden transition-colors hover:border-border hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            : "flex flex-col gap-1.5 rounded-lg border border-dashed border-border/70 bg-card/40 px-3 py-2.5 opacity-75 outline-hidden transition-colors hover:border-border hover:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        }
+      >
+        <div className="flex items-center gap-1.5">
+          <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+            {item.thread.title}
+          </span>
+          {subagentCount > 0 ? (
+            <Badge size="sm" variant="outline">
+              <LayersIcon />
+              <span>+{subagentCount}</span>
+            </Badge>
+          ) : null}
+          <Badge size="sm" variant={item.isLive ? runningBadgeVariant(item.stage) : "secondary"}>
+            <RunningBadgeLabel stage={item.stage} connectionLabel={item.connectionLabel} />
           </Badge>
-        ) : null}
-        <Badge size="sm" variant={item.isLive ? runningBadgeVariant(item.stage) : "secondary"}>
-          <RunningBadgeLabel stage={item.stage} connectionLabel={item.connectionLabel} />
-        </Badge>
-      </div>
+        </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-        <span className="min-w-0 truncate">
-          <RunningStageText item={item} environmentLabel={environment?.label ?? null} />
-        </span>
-        {item.sameCheckoutCount > 0 ? (
-          <Badge size="sm" variant="warning">
-            <TriangleAlertIcon />
-            <span>
-              <T>Same checkout</T>
-            </span>
-          </Badge>
-        ) : null}
-      </div>
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          <span className="min-w-0 truncate">
+            <RunningStageText item={item} environmentLabel={environment?.label ?? null} />
+          </span>
+          {item.sameCheckoutCount > 0 ? (
+            <Badge size="sm" variant="warning">
+              <TriangleAlertIcon />
+              <span>
+                <T>Same checkout</T>
+              </span>
+            </Badge>
+          ) : null}
+        </div>
 
-      <DashboardCardMeta
-        projectName={projectName}
-        environment={environment}
-        showEnvironment={showEnvironment}
-        branch={item.thread.branch}
-        trailing={elapsed}
-        modelLabel={modelLabel}
-      />
-    </Link>
+        <DashboardCardMeta
+          projectName={projectName}
+          environment={environment}
+          showEnvironment={showEnvironment}
+          branch={item.thread.branch}
+          trailing={elapsed}
+          modelLabel={modelLabel}
+        />
+      </Link>
+    </SummaryRow>
   );
 }

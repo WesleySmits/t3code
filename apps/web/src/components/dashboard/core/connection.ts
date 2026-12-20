@@ -79,6 +79,10 @@ function update(patch: Partial<State>) {
   for (const notify of listeners) notify();
 }
 export const readCore = () => state;
+export function readSummaries(overview: Overview) {
+  if (!client || state.overview !== overview) return;
+  return client.summaries(overview.priorities.map(({ thread }) => thread));
+}
 export function useCore() {
   return useSyncExternalStore(subscribe, readCore);
 }

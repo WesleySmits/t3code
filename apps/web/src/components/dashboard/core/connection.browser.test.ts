@@ -2,6 +2,7 @@ import { describe, it, expect } from "vite-plus/test";
 import { createElement } from "react";
 import { act, render, stubGlobal } from "../../../../test/render";
 import { CoreStatus } from "./CoreStatus";
+import { SummaryRow, ThreadSummaries } from "./ThreadSummary";
 import { projectRuleKey, updateProjectSnoozes, currentProjectSnoozes } from "../projectSnooze";
 import {
   connectCore,
@@ -48,6 +49,66 @@ const overview = {
 const serve = (url: string) => Response.json(url.endsWith("projects") ? projects : overview);
 
 describe("Core v1", () => {
+  it("expands only the current summary for the matching machine without selecting its thread", async () => {
+    let selected = false;
+    using _fetch = stubGlobal("fetch", (url: string, init: RequestInit) => {
+      if (!url.endsWith("thread-digests")) return serve(url);
+      expect(init.method).toBe("POST");
+      expect(JSON.parse(String(init.body))).toEqual({ threads: priorities.map((p) => p.thread) });
+      return Response.json({
+        sources,
+        content: { stored: true, summaries: true },
+        digests: priorities.map(({ thread }, i) => ({
+          thread,
+          updatedAt: generatedAt,
+          cardPending: false,
+          card: {
+            goal: "Export",
+            currentState: "Ready",
+            progressOrBlockers: null,
+            expectedAction: i ? "Wrong machine" : "Review export",
+            summarizedUpdatedAt: i ? "2098-01-02T03:04:05Z" : generatedAt,
+          },
+        })),
+      });
+    });
+    try {
+      await connectCore(session, "one");
+      const rows = ["one", "two"].map((environmentId) =>
+        createElement(
+          SummaryRow,
+          {
+            key: environmentId,
+            thread: { environmentId, id: "same", updatedAt: generatedAt, title: environmentId },
+          },
+          createElement(
+            "button",
+            {
+              onClick: () => {
+                selected = true;
+              },
+            },
+            environmentId,
+          ),
+        ),
+      );
+      await using screen = await render(
+        createElement(ThreadSummaries, { overview: readCore().overview }, rows),
+      );
+      const toggle = screen.getByRole("button", { name: "Summary for one" });
+      await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
+      await toggle.click();
+      await expect.element(screen.getByText("Review export")).toBeVisible();
+      expect(screen.container.textContent).not.toContain("Wrong machine");
+      await toggle.click();
+      await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
+      expect(selected).toBe(false);
+      await screen.getByRole("button", { name: "one", exact: true }).click();
+      expect(selected).toBe(true);
+    } finally {
+      disconnectCore();
+    }
+  });
   it("only warns for broken connections and clears the warning after recovery", async () => {
     let status = 200;
     using _fetch = stubGlobal("fetch", (url: string) =>

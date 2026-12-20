@@ -21,6 +21,7 @@ import type { DashboardAttentionItem } from "./homeDashboard.logic";
 import { formatCompactDuration } from "./homeDashboard.logic";
 import type { DashboardActions } from "./HomeDashboardInbox";
 import { HomeDashboardSnooze } from "./HomeDashboardSnooze";
+import { SummaryRow } from "./core/ThreadSummary";
 import { snoozeWakeLabel } from "../Sidebar.snooze";
 import {
   DASHBOARD_THREAD_FILTERS,
@@ -426,24 +427,25 @@ export function HomeDashboardThreads({
               <span className="w-20" />
             </div>
             {visible.map((thread) => (
-              <DashboardThreadRow
-                key={dashboardThreadKey(thread)}
-                thread={thread}
-                attention={attention.get(dashboardThreadKey(thread))}
-                project={projects.get(`${thread.environmentId}:${thread.projectId}`)?.title ?? ""}
-                machine={environmentNames.get(thread.environmentId) ?? ""}
-                checked={selection.has(dashboardThreadKey(thread))}
-                onChecked={(checked) =>
-                  setSelection((current) => {
-                    const next = new Set(current);
-                    if (checked) next.add(dashboardThreadKey(thread));
-                    else next.delete(dashboardThreadKey(thread));
-                    return next;
-                  })
-                }
-                nowIso={nowIso}
-                actions={actions}
-              />
+              <SummaryRow thread={thread} key={dashboardThreadKey(thread)}>
+                <DashboardThreadRow
+                  thread={thread}
+                  attention={attention.get(dashboardThreadKey(thread))}
+                  project={projects.get(`${thread.environmentId}:${thread.projectId}`)?.title ?? ""}
+                  machine={environmentNames.get(thread.environmentId) ?? ""}
+                  checked={selection.has(dashboardThreadKey(thread))}
+                  onChecked={(checked) =>
+                    setSelection((current) => {
+                      const next = new Set(current);
+                      if (checked) next.add(dashboardThreadKey(thread));
+                      else next.delete(dashboardThreadKey(thread));
+                      return next;
+                    })
+                  }
+                  nowIso={nowIso}
+                  actions={actions}
+                />
+              </SummaryRow>
             ))}
             {!visible.length ? (
               <p className="p-8 text-sm text-muted-foreground">
