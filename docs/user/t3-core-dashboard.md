@@ -2,6 +2,8 @@
 
 The custom dashboard and its Core adapter are additions in an unofficial fork of [T3 Code](https://github.com/pingdotgg/t3code). They are not affiliated with, endorsed by or maintained by T3 Tools, Inc.
 
+The custom dashboard and adapter contributions use the repository's [MIT license](../../LICENSE). The upstream [branding policy](../../TRADEMARK.md) still applies.
+
 The dashboard starts in local mode. Connecting enables Pulse, project snooze writes and quota reporting while the desktop chat shell is open. The web and mobile clients stay unchanged. No T3 Code server or preload patch is required.
 
 ## Set up the connection
