@@ -65,7 +65,11 @@ import {
   useSidebarVisibility,
 } from "./ui/sidebar";
 import { appAtomRegistry } from "../rpc/atomRegistry";
-import { registerCommands, registerMenuAction } from "../shortcuts/dispatcher";
+import {
+  blockConfirmationShortcut,
+  registerCommands,
+  registerMenuAction,
+} from "../shortcuts/dispatcher";
 import { resolveThreadRouteRef } from "../threadRoutes";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 
@@ -305,6 +309,33 @@ function registerAppShellCommands(router: AnyRouter, shellElement: Element): () 
     "expanded";
   const disposers = [
     registerThreadUndoCommands(router, readSidebarVisible),
+    registerCommands(
+      {},
+      {
+        capture: true,
+        onKeyDown: (event) => {
+          if (
+            !event.ctrlKey ||
+            !event.shiftKey ||
+            event.metaKey ||
+            event.altKey ||
+            (event.code !== "KeyD" && event.key.toLowerCase() !== "d") ||
+            event.isComposing ||
+            event.keyCode === 229 ||
+            !isMacPlatform(navigator.platform) ||
+            isCommandPaletteOpen() ||
+            isModelPickerOpen() ||
+            blockConfirmationShortcut(event)
+          )
+            return false;
+          event.preventDefault();
+          event.stopPropagation();
+          if (!event.repeat && router.state.location.pathname !== "/")
+            void router.navigate({ to: "/" });
+          return true;
+        },
+      },
+    ),
     registerNavigationHistoryCommands(router),
     registerWorkspaceFocusCommands(router),
     registerPullRequestsEscapeCommand(router),
