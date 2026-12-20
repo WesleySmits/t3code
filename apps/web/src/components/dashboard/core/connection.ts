@@ -19,6 +19,7 @@ import {
   type Projects,
 } from "./api";
 import { prepareQuota, type QuotaMapping } from "./quota";
+import { loadQuotaKey } from "./quotaKey";
 import {
   clearImport,
   importRequest,
@@ -312,7 +313,17 @@ export function importLocal(groups: Parameters<typeof migrationBatches>[0]) {
   });
 }
 
-export function quotaPublisher() {
+let quotaKey: Promise<CryptoKey> | null = null;
+// Without this profile's key nothing is published: never a predictable fallback id.
+function readQuotaKey() {
+  quotaKey ??= loadQuotaKey().catch((error: unknown) => {
+    quotaKey = null;
+    throw error;
+  });
+  return quotaKey;
+}
+
+export function quotaPublisher(key: () => Promise<CryptoKey> = readQuotaKey) {
   let last = "";
   let lastSent = 0;
   let sentTo: CoreClient | null = null;
@@ -327,7 +338,7 @@ export function quotaPublisher() {
     }
     running = true;
     try {
-      const prepared = await prepareQuota(input);
+      const prepared = await prepareQuota(input, await key());
       if (!prepared || active !== client) return;
       const signature = JSON.stringify(prepared.payload);
       if (active === sentTo && signature === last && Date.now() - lastSent < 120_000) return;
