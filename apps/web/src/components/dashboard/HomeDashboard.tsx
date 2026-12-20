@@ -40,6 +40,7 @@ import { HomeDashboardBurnGuidance } from "./HomeDashboardBurnGuidance";
 import { HomeDashboardFleetStrip, type FleetMachineStatus } from "./HomeDashboardFleetStrip";
 import { HomeDashboardWorkspace } from "./HomeDashboardWorkspace";
 import { CoreStatus } from "./core/CoreStatus";
+import { ThreadSummaries } from "./core/ThreadSummary";
 import { useCore } from "./core/connection";
 import { applyQuota } from "./core/quota";
 import { DashboardProjects } from "./DashboardProjects";
@@ -300,43 +301,45 @@ export function HomeDashboard() {
             quotaWarning={warningCoveredByVisibleCards ? null : quotaWarning}
           />
 
-          {workspace ? (
-            <>
-              <HomeDashboardBurnGuidance guidance={burnGuidance} nowMs={effectiveNowMs} />
+          <ThreadSummaries overview={core.overview}>
+            {workspace ? (
+              <>
+                <HomeDashboardBurnGuidance guidance={burnGuidance} nowMs={effectiveNowMs} />
 
-              <HomeDashboardWorkspace
+                <HomeDashboardWorkspace
+                  threads={threads}
+                  projects={projectByKey}
+                  environments={environments}
+                  delegatedUnderParent={delegatedUnderParent}
+                  supportedEnvironments={serverConfigs}
+                  environmentFilter={activeFilter}
+                  syncing={fleetMachines.some(
+                    ({ environment, isLive }) =>
+                      (!activeFilter || environment.environmentId === activeFilter) &&
+                      environment.connection.phase === "connected" &&
+                      !isLive,
+                  )}
+                  snapshot={snapshot}
+                  nowIso={nowIso}
+                  nowMs={effectiveNowMs}
+                />
+              </>
+            ) : (
+              <DashboardProjects
+                key={activeFilter ?? "all"}
                 threads={threads}
-                projects={projectByKey}
-                environments={environments}
                 delegatedUnderParent={delegatedUnderParent}
-                supportedEnvironments={serverConfigs}
-                environmentFilter={activeFilter}
-                syncing={fleetMachines.some(
-                  ({ environment, isLive }) =>
-                    (!activeFilter || environment.environmentId === activeFilter) &&
-                    environment.connection.phase === "connected" &&
-                    !isLive,
-                )}
                 snapshot={snapshot}
-                nowIso={nowIso}
+                allSnapshot={allSnapshot}
+                filter={activeFilter}
+                live={liveShellEnvironmentIds}
+                environments={environments}
+                guidance={burnGuidance}
                 nowMs={effectiveNowMs}
+                nowIso={nowIso}
               />
-            </>
-          ) : (
-            <DashboardProjects
-              key={activeFilter ?? "all"}
-              threads={threads}
-              delegatedUnderParent={delegatedUnderParent}
-              snapshot={snapshot}
-              allSnapshot={allSnapshot}
-              filter={activeFilter}
-              live={liveShellEnvironmentIds}
-              environments={environments}
-              guidance={burnGuidance}
-              nowMs={effectiveNowMs}
-              nowIso={nowIso}
-            />
-          )}
+            )}
+          </ThreadSummaries>
         </WorkspacePageContainer>
       </ScrollArea>
     </SidebarInset>

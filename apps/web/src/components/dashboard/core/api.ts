@@ -60,6 +60,30 @@ const overview = S.Struct({
     ),
   }),
 });
+const summaryText = S.String.check(S.isMaxLength(280));
+const digestReply = S.Struct({
+  sources: S.Array(source),
+  content: S.Struct({ stored: S.Boolean, summaries: S.Boolean }),
+  digests: S.Array(
+    S.Struct({
+      thread: S.Struct({ environmentId: id, threadId: id }),
+      updatedAt: S.NullOr(time),
+      cardPending: S.Boolean,
+      card: S.NullOr(
+        S.Struct({
+          summarizedUpdatedAt: time,
+          goal: summaryText,
+          currentState: summaryText,
+          progressOrBlockers: S.NullOr(summaryText),
+          expectedAction: S.NullOr(summaryText),
+        }),
+      ),
+    }),
+  ),
+});
+export type SummaryCard = NonNullable<(typeof digestReply.Type)["digests"][number]["card"]>;
+export const summaryKey = (environmentId: string, threadId: string) =>
+  JSON.stringify([environmentId, threadId]);
 const session = S.Struct({
   port: S.Int.check(S.isBetween({ minimum: 1024, maximum: 65535 })),
   session: S.String.check(S.isPattern(/^[\w-]{43}$/)),
@@ -153,6 +177,38 @@ export function createCoreClient(input: unknown, primaryId = "local") {
           })),
         },
       };
+    },
+    summaries: async (threads: readonly { environmentId: string; threadId: string }[]) => {
+      const cards = new Map<string, SummaryCard>();
+      for (let offset = 0; offset < threads.length; offset += 50) {
+        const batch = threads.slice(offset, offset + 50).map(({ environmentId, threadId }) => ({
+          environmentId: toCore(environmentId),
+          threadId,
+        }));
+        const requested = new Set(batch.map((t) => summaryKey(t.environmentId, t.threadId)));
+        const result = S.decodeUnknownSync(digestReply)(
+          await request("thread-digests", "POST", { threads: batch }),
+        );
+        if (!result.content.stored || !result.content.summaries) continue;
+        const online = new Set(
+          result.sources
+            .filter((s) => s.state === "online" && s.coverage === "complete" && s.lastReadAt)
+            .map((s) => s.environmentId),
+        );
+        for (const { thread, updatedAt, cardPending, card } of result.digests) {
+          if (!requested.delete(summaryKey(thread.environmentId, thread.threadId)))
+            throw new Error("Unexpected Core thread");
+          if (
+            card &&
+            !cardPending &&
+            online.has(thread.environmentId) &&
+            card.summarizedUpdatedAt === updatedAt
+          ) {
+            cards.set(summaryKey(toDesktop(thread.environmentId), thread.threadId), card);
+          }
+        }
+      }
+      return cards;
     },
     write: async (change: Change) => {
       if (change.members.length < 1 || change.members.length > 32)

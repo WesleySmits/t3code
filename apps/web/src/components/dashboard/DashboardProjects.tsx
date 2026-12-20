@@ -10,6 +10,7 @@ import { useState } from "react";
 import { readCore, useCore, writeCore } from "./core/connection";
 import { membersOf, matchingRules } from "./core/rules";
 import { pulseChoice } from "./core/pulse";
+import { SummaryRow } from "./core/ThreadSummary";
 import { useEffectiveRules, useSnoozeGroups } from "./useProjectRules";
 import { ProjectSnoozeEditor } from "./ProjectSnoozeEditor";
 import type { EnvironmentPresentation } from "../../state/environments";
@@ -418,9 +419,11 @@ export function DashboardProjects({
               {selected?.title} · {machineLabels.get(next.thread.environmentId)}
             </span>
           </div>
-          <h2 className="text-2xl font-semibold tracking-tight wrap-anywhere @3xl:text-3xl">
-            {next.thread.title}
-          </h2>
+          <SummaryRow thread={next.thread}>
+            <h2 className="text-2xl font-semibold tracking-tight wrap-anywhere @3xl:text-3xl">
+              {next.thread.title}
+            </h2>
+          </SummaryRow>
           {next.reasonText ? (
             <p className="line-clamp-3 text-sm wrap-anywhere text-muted-foreground">
               {next.reasonText}

@@ -14,6 +14,7 @@ import { Button } from "../ui/button";
 import { type DashboardAttentionItem, formatCompactDuration } from "./homeDashboard.logic";
 import { PrStatusChip } from "./HomeDashboardRows";
 import { HomeDashboardSnooze } from "./HomeDashboardSnooze";
+import { SummaryRow } from "./core/ThreadSummary";
 import {
   dashboardThreadKey,
   needsDashboardDecision,
@@ -117,64 +118,68 @@ export function HomeDashboardInbox({
                 ) : null}
               </div>
               {section.items.map((item) => (
-                <button
-                  key={dashboardThreadKey(item.thread)}
-                  type="button"
-                  aria-pressed={item === current}
-                  onClick={() => setSelectedKey(dashboardThreadKey(item.thread))}
-                  className="flex w-full items-center gap-3 rounded-lg px-2 py-3 text-left outline-hidden hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-pressed:bg-accent/70"
-                >
-                  {item.kind === "woke" ? (
-                    <ClockIcon className="size-4 shrink-0 text-info-foreground" />
-                  ) : (
-                    <span
-                      className={
-                        section.key === "failed"
-                          ? "size-2 shrink-0 rounded-full bg-destructive"
-                          : "size-2 shrink-0 rounded-full bg-primary"
-                      }
-                    />
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5">
-                      <span className="min-w-0 truncate text-sm font-medium">
-                        {item.thread.title}
-                      </span>
-                      {item.isNew ? (
-                        <Badge size="sm" variant="default">
-                          <T>New</T>
-                        </Badge>
-                      ) : null}
-                    </span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {projects.get(`${item.thread.environmentId}:${item.thread.projectId}`)?.title}{" "}
-                      · {item.thread.group?.name ?? gt`Ungrouped`}
-                      {environments.length > 1
-                        ? ` · ${environments.find((entry) => entry.environmentId === item.thread.environmentId)?.label ?? item.thread.environmentId}`
-                        : null}
-                      {item.thread.branch ? ` · ${item.thread.branch}` : null}
-                    </span>
-                    {item.reasonText || item.prSummary ? (
-                      <span className="mt-1 flex items-center gap-1.5 text-xs">
-                        {item.prSummary ? <PrStatusChip pr={item.prSummary} /> : null}
-                        {item.reasonText ? (
-                          <span
-                            className={
-                              item.isErrorReason
-                                ? "truncate text-destructive-foreground"
-                                : "truncate text-muted-foreground"
-                            }
-                          >
-                            {item.reasonText}
-                          </span>
+                <SummaryRow key={dashboardThreadKey(item.thread)} thread={item.thread}>
+                  <button
+                    type="button"
+                    aria-pressed={item === current}
+                    onClick={() => setSelectedKey(dashboardThreadKey(item.thread))}
+                    className="flex w-full items-center gap-3 rounded-lg px-2 py-3 text-left outline-hidden hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-pressed:bg-accent/70"
+                  >
+                    {item.kind === "woke" ? (
+                      <ClockIcon className="size-4 shrink-0 text-info-foreground" />
+                    ) : (
+                      <span
+                        className={
+                          section.key === "failed"
+                            ? "size-2 shrink-0 rounded-full bg-destructive"
+                            : "size-2 shrink-0 rounded-full bg-primary"
+                        }
+                      />
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5">
+                        <span className="min-w-0 truncate text-sm font-medium">
+                          {item.thread.title}
+                        </span>
+                        {item.isNew ? (
+                          <Badge size="sm" variant="default">
+                            <T>New</T>
+                          </Badge>
                         ) : null}
                       </span>
-                    ) : null}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {formatCompactDuration(item.activityAt, nowMs)}
-                  </span>
-                </button>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {
+                          projects.get(`${item.thread.environmentId}:${item.thread.projectId}`)
+                            ?.title
+                        }{" "}
+                        · {item.thread.group?.name ?? gt`Ungrouped`}
+                        {environments.length > 1
+                          ? ` · ${environments.find((entry) => entry.environmentId === item.thread.environmentId)?.label ?? item.thread.environmentId}`
+                          : null}
+                        {item.thread.branch ? ` · ${item.thread.branch}` : null}
+                      </span>
+                      {item.reasonText || item.prSummary ? (
+                        <span className="mt-1 flex items-center gap-1.5 text-xs">
+                          {item.prSummary ? <PrStatusChip pr={item.prSummary} /> : null}
+                          {item.reasonText ? (
+                            <span
+                              className={
+                                item.isErrorReason
+                                  ? "truncate text-destructive-foreground"
+                                  : "truncate text-muted-foreground"
+                              }
+                            >
+                              {item.reasonText}
+                            </span>
+                          ) : null}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {formatCompactDuration(item.activityAt, nowMs)}
+                    </span>
+                  </button>
+                </SummaryRow>
               ))}
             </div>
           ) : null,
