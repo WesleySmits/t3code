@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build:ghostty-wasm": "bash scripts/build-libghostty-wasm.sh",
+    "core:desktop": "node scripts/t3-core-desktop.mjs",
     "dev": "vp dev",
     "dev:built": "vp build --watch",
     "build": "vp build",
