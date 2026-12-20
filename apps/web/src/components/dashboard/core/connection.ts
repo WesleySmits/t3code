@@ -1,5 +1,6 @@
 import * as Schema from "effect/Schema";
 import { randomUUID } from "../../../lib/utils";
+import { readPrimaryEnvironmentId } from "../../../state/environments";
 import { useSyncExternalStore } from "react";
 import type { LimitPresentations } from "@t3tools/shared/usageLimits";
 import {
@@ -133,6 +134,7 @@ async function refreshSnapshot() {
 }
 
 export function disconnectCore() {
+  automatic = false;
   client?.close();
   client = null;
   polling?.abort();
@@ -146,9 +148,10 @@ export function disconnectCore() {
   update(initial);
 }
 
-export async function connectCore(input: unknown, primaryId?: string) {
+export async function connectCore(input: unknown, primaryId?: string, managed = false) {
   const api = createCoreClient(input, primaryId);
   if (state.busy) throw new Error("Write in progress");
+  automatic = managed;
   client?.close();
   polling?.abort();
   polling = null;
@@ -163,9 +166,34 @@ export async function connectCore(input: unknown, primaryId?: string) {
   await refreshCore();
 }
 
+let automatic = true;
+let opening = false;
+
+async function refreshDesktop() {
+  if (!automatic || state.status === "online") return refreshCore();
+  const primary = readPrimaryEnvironmentId();
+  if (!primary || opening || state.busy || polling) return;
+  opening = true;
+  try {
+    const response = await fetch("/.core-session.json", {
+      cache: "no-store",
+      credentials: "omit",
+      redirect: "error",
+    });
+    if (!response.ok) throw new Error("Core adapter unavailable");
+    const input: unknown = await response.json();
+    if (automatic && !state.busy && primary === readPrimaryEnvironmentId())
+      await connectCore(input, primary, true);
+  } catch {
+    if (automatic) update({ status: "offline", overview: null });
+  } finally {
+    opening = false;
+  }
+}
+
 export function observeCore() {
   const refresh = () => {
-    if (!document.hidden) void refreshCore();
+    if (!document.hidden) void refreshDesktop();
   };
   const timer = setInterval(refresh, 30_000);
   window.addEventListener("focus", refresh);
