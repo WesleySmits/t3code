@@ -13066,6 +13066,7 @@
   "923433741e1c10a2": "Połączono",
   "55deb73d09aefc3a": "Oczekiwanie na zatwierdzenie…",
   "54749e4dbf685fcb": "Ponowne łączenie…",
+  "3250da003a67c48e": "Wybierz do 32 członków projektu.",
   "b07b9d75aebec21c": "This hour",
   "f8508fc9c7db919c": "One hour",
   "98d972592024c01a": "Nie udało się otworzyć linku",
@@ -21532,6 +21533,7 @@
   "b331747eaa1b01cd": "Restore now",
   "084196d20ff3835b": "Quota pacing",
   "7fe8f4fcf343f8b5": "No current quota data for this selection.",
+  "006e3299244f11ec": "Pulse",
   "12931284c1939ba9": [
     "Snooze ",
     {
@@ -25123,6 +25125,11 @@
   "819c3ca502415a0b": "Lokalne środowisko jest wyłączone.",
   "79183ccad52902e4": "Wejście terminala",
   "44d5235a44eca3e1": "Historia przewijania terminala",
+  "cc106f54a593293f": "Nieprawidłowy plik sesji Core.",
+  "b403a6d118c43319": "Nie udało się zaimportować wszystkich odroczeń. Sprawdź pozostałe reguły lokalne.",
+  "9c9a6ea7c8960867": "Core",
+  "788d544da2df7d62": "Otwórz plik sesji Core",
+  "001af5bddeade11f": "Importuj lokalne odroczenia",
   "b10c32722fb81062": ["Slajd ", ["number"]],
   "d27c0abf15356201": "Ta przeglądarka nie potrafi rysować slajdów.",
   "687612b219717474": "Podgląd ograniczony do prezentacji od 1 do 500 slajdów.",

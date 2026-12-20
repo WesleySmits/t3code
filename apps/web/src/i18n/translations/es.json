@@ -11980,6 +11980,7 @@
   "923433741e1c10a2": "Conectado",
   "55deb73d09aefc3a": "Esperando aprobación…",
   "54749e4dbf685fcb": "Reconectando…",
+  "3250da003a67c48e": "Selecciona hasta 32 miembros de proyecto.",
   "b07b9d75aebec21c": "This hour",
   "f8508fc9c7db919c": "One hour",
   "98d972592024c01a": "No se pudo abrir el enlace",
@@ -20043,6 +20044,7 @@
   "b331747eaa1b01cd": "Restore now",
   "084196d20ff3835b": "Quota pacing",
   "7fe8f4fcf343f8b5": "No current quota data for this selection.",
+  "006e3299244f11ec": "Pulse",
   "12931284c1939ba9": [
     "Snooze ",
     {
@@ -23444,6 +23446,11 @@
   "819c3ca502415a0b": "El entorno local está desactivado.",
   "79183ccad52902e4": "Entrada de la terminal",
   "44d5235a44eca3e1": "Historial de desplazamiento de la terminal",
+  "cc106f54a593293f": "Archivo de sesión de Core no válido.",
+  "b403a6d118c43319": "No se pudieron importar todas las pausas. Revisa las reglas locales restantes.",
+  "9c9a6ea7c8960867": "Core",
+  "788d544da2df7d62": "Abrir archivo de sesión de Core",
+  "001af5bddeade11f": "Importar pausas locales",
   "b10c32722fb81062": ["Diapositiva ", ["number"]],
   "d27c0abf15356201": "Este navegador no puede dibujar diapositivas.",
   "687612b219717474": "La vista previa se limita a presentaciones de 1 a 500 diapositivas.",

@@ -39,6 +39,7 @@ import {
 import { HomeDashboardBurnGuidance } from "./HomeDashboardBurnGuidance";
 import { HomeDashboardFleetStrip, type FleetMachineStatus } from "./HomeDashboardFleetStrip";
 import { HomeDashboardWorkspace } from "./HomeDashboardWorkspace";
+import { CoreStatus } from "./core/CoreStatus";
 import { DashboardProjects } from "./DashboardProjects";
 
 const LAST_DASHBOARD_VISIT_KEY = "t3code:dashboard:last-visit-ms";
@@ -243,6 +244,7 @@ export function HomeDashboard() {
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-1.5 [-webkit-app-region:no-drag]">
+          {isElectron ? <CoreStatus /> : null}
           <Button size="sm" variant="ghost" onClick={() => setWorkspace(!workspace)}>
             {workspace ? <T>Overview</T> : <T>Workspace</T>}
           </Button>

@@ -1,5 +1,7 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 
+import { CoreSync } from "../components/dashboard/core/CoreSync";
+import { isElectron } from "../env";
 import { ThreadRouteView } from "../components/ThreadRouteView";
 import { GlobalVoiceInputIndicator } from "../components/chat/GlobalVoiceInputIndicator";
 import { isAppModalPage } from "../components/sidebar/mainAppLocation";
@@ -25,6 +27,7 @@ function ChatRouteLayout() {
         <Outlet />
       )}
       {modalOpen ? <Outlet /> : null}
+      {isElectron ? <CoreSync /> : null}
       <GlobalVoiceInputIndicator hidden={modalOpen} />
     </>
   );
