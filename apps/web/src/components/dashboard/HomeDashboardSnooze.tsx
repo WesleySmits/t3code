@@ -1,6 +1,6 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { ClockIcon } from "lucide-react";
-import { T } from "gt-react";
+import { T, useMessages } from "gt-react";
 import { useState } from "react";
 import { useClientSettings } from "../../hooks/useSettings";
 import { requestCustomSnooze } from "../customSnoozeDialogStore";
@@ -17,6 +17,7 @@ export function HomeDashboardSnooze({
   disabled: boolean;
   onSnooze: (threads: readonly EnvironmentThreadShell[], until: string) => Promise<void>;
 }) {
+  const m = useMessages();
   const timestampFormat = useClientSettings((s) => s.timestampFormat);
   const [presets, setPresets] = useState<ReturnType<typeof resolveSnoozePresets>>([]);
   const environmentId = threads[0]?.environmentId;
@@ -24,7 +25,7 @@ export function HomeDashboardSnooze({
     <Menu
       onOpenChange={(open) => {
         if (open && environmentId)
-          setPresets(resolveSnoozePresets(new Date(), timestampFormat, environmentId));
+          setPresets(resolveSnoozePresets(new Date(), timestampFormat, environmentId, m));
       }}
     >
       <MenuTrigger
@@ -39,7 +40,13 @@ export function HomeDashboardSnooze({
             key={preset.id}
             onClick={() => {
               if (!environmentId) return;
-              const picked = pickSnoozePreset(presets, preset.id, timestampFormat, environmentId);
+              const picked = pickSnoozePreset(
+                presets,
+                preset.id,
+                timestampFormat,
+                environmentId,
+                m,
+              );
               if (picked) void onSnooze(threads, picked.snoozedUntil);
             }}
           >

@@ -5,7 +5,7 @@ import {
 } from "@t3tools/contracts";
 import { formatTokens, formatUsd } from "@t3tools/shared/usageFormat";
 import { Link } from "@tanstack/react-router";
-import { T, Var, useGT, useLocale } from "gt-react";
+import { T, Var, part, plural, useGT, useLocale } from "gt-react";
 import { ArrowUpRightIcon, TriangleAlertIcon } from "lucide-react";
 
 import type { EnvironmentPresentation } from "../../state/environments";
@@ -193,9 +193,13 @@ export function HomeDashboardFleetStrip({
         ) : null}
         {showPartialCoverage ? (
           <span className="text-2xs text-muted-foreground">
-            <T>
-              <Var>{usageReportingCount}</Var>/<Var>{usageTotalEnvironments}</Var> machines
-            </T>
+            {gt`${plural(
+              { total: usageTotalEnvironments },
+              {
+                one: part`${{ reporting: usageReportingCount }}/${{ total: usageTotalEnvironments }} machine`,
+                other: part`${{ reporting: usageReportingCount }}/${{ total: usageTotalEnvironments }} machines`,
+              },
+            )}`}
           </span>
         ) : null}
         {quotaWarning ? (

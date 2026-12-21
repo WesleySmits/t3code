@@ -8541,8 +8541,8 @@
   "636ff2633ab8e813": "기본 제공 프런트엔드 사용",
   "e1ee7933d7e81c9e": "오류 보고서",
   "dc51ec5b41e61ba0": "홈",
-  "f2b4af56025672c8": "Dashboard",
-  "29f0824614831f53": "Overview",
+  "f2b4af56025672c8": "대시보드",
+  "29f0824614831f53": "개요",
   "b3036052b23a9f21": "링크를 열 수 없습니다",
   "967eb96bfc72256f": ["제공자를 설정하려면 ", ["label"], "을(를) 다시 연결하세요."],
   "e005ab50ede7a5e6": "제공자를 설정하려면 환경을 연결하세요.",
@@ -11302,8 +11302,8 @@
   "55deb73d09aefc3a": "승인 대기 중…",
   "54749e4dbf685fcb": "다시 연결하는 중…",
   "3250da003a67c48e": "프로젝트 구성원을 최대 32개까지 선택하세요.",
-  "b07b9d75aebec21c": "This hour",
-  "f8508fc9c7db919c": "One hour",
+  "b07b9d75aebec21c": "이번 시간",
+  "f8508fc9c7db919c": "1시간",
   "98d972592024c01a": "링크를 열 수 없습니다",
   "66c2203e8ec53f5e": "백엔드를 추가할 수 없습니다",
   "54012076139dd46f": "백엔드를 추가하지 못했습니다.",
@@ -15770,69 +15770,56 @@
   "b11c890761d84354": "목록",
   "493685e264877b13": "액세스 표시 대상",
   "5b2287f7b10cfa2f": "오프라인",
-  "42faa3833abdafcd": "Syncing",
+  "42faa3833abdafcd": "동기화 중",
   "f6c66295449b0cdc": [
     {
       "i": 1,
       "v": "v"
     },
-    " live"
+    "개 실행 중"
   ],
-  "2da393b5c44dfa5b": "High load",
-  "db046871e24073f1": "Today",
-  "478e85d1f1cc8d2d": "Usage unavailable",
+  "2da393b5c44dfa5b": "높은 부하",
+  "db046871e24073f1": "오늘",
+  "478e85d1f1cc8d2d": "사용량 정보 없음",
   "9cc9ca4636cf6146": [
     {
       "i": 1,
       "v": "v"
     },
-    " tok"
+    " 토큰"
   ],
-  "95df5ad208cc7fbd": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "/",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    " machines"
-  ],
-  "2105740b46cddc71": "Needs decision",
-  "4e96eef2d749f455": "Back from snooze",
-  "33db9717f03232b4": "Unread",
-  "d7fd5405856262ab": "Inbox",
-  "6e877b0f8c1cf78e": "Ungrouped",
-  "7b639c72736cc5a4": "Reminder",
-  "901e6da1e5becd04": "Ready to review",
-  "070a7d0e32045f40": "Rate limit",
-  "a400c4040bb2a105": "Approval",
-  "2d84f2abd5fe5225": "Plan ready",
-  "cd510d9826cff631": "Question",
-  "a3e3db5346dd7c0c": "Your reminder ended. Keep this thread open, snooze it again, or settle it.",
-  "3b32f749c0f474a3": "Open the thread to review and respond to the original request.",
-  "3034816a9b8cac27": "The result is ready to review in the original thread.",
-  "3159c4f6f80940f4": "Inbox",
+  "2105740b46cddc71": "결정 필요",
+  "4e96eef2d749f455": "다시 알림에서 복귀",
+  "33db9717f03232b4": "읽지 않음",
+  "d7fd5405856262ab": "받은 편지함",
+  "6e877b0f8c1cf78e": "그룹 없음",
+  "7b639c72736cc5a4": "리마인더",
+  "901e6da1e5becd04": "검토 준비됨",
+  "070a7d0e32045f40": "사용량 제한",
+  "a400c4040bb2a105": "승인",
+  "2d84f2abd5fe5225": "계획 준비됨",
+  "cd510d9826cff631": "질문",
+  "a3e3db5346dd7c0c": "리마인더가 종료되었습니다. 이 스레드를 열어 두거나, 다시 알림을 설정하거나, 정리하세요.",
+  "3b32f749c0f474a3": "스레드를 열어 원래 요청을 검토하고 응답하세요.",
+  "3034816a9b8cac27": "원래 스레드에서 결과를 검토할 수 있습니다.",
+  "3159c4f6f80940f4": "받은 편지함",
   "3247c7eafc07d2f5": [
-    "Settle ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "개 중 ",
     {
       "i": 1,
       "v": "v"
     },
-    " of",
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    }
+    "개 정리"
   ],
-  "0abe870ba6d8918f": "Settle all",
-  "2769ade1e5eccf30": "New",
-  "328c62a91a5e9243": "Still syncing machines",
-  "2677495a56fe2bd2": "All caught up",
-  "43e6d5b948742ed5": "Group",
+  "0abe870ba6d8918f": "모두 정리",
+  "2769ade1e5eccf30": "새 항목",
+  "328c62a91a5e9243": "머신 동기화 중",
+  "2677495a56fe2bd2": "모두 확인함",
+  "43e6d5b948742ed5": "그룹",
   "03f150efa96ec728": "Windows로 전환",
   "afc05571f465a89b": [
     "WSL 백엔드를 시작할 수 없습니다: ",
@@ -15869,22 +15856,44 @@
   "5e38f7b8074332c7": ["옵션 ", ["number"], " 제거"],
   "3679cb3d5dfacae3": "기본 제공 모델에서 옵션 복사",
   "d4703b165d6e7c97": "사용자 지정…",
-  "b188f79bf8ddc3ec": "Existing group",
-  "c2cb29128044e0d2": "New group",
-  "5f8d1552e8e77abe": "Add to existing group",
-  "5d846cc9c63119e5": "These titles have words in common with this group:",
-  "97057c3ca7351e2a": "These titles have words in common:",
-  "868ae64de04a02d0": "Unknown machine",
-  "2eda7007ced52b10": "Group suggestions",
-  "0877c38600e9810f": "Local machine learning compares title terms and learns from your existing groups. Nothing is sent outside this app.",
-  "5d99295de36cb50d": "Reset dismissed suggestions",
-  "74855b1be943c9f4": "Back to threads",
-  "f89dc524b18f80ee": "No confident suggestions right now. You can group threads manually or return after more related work appears.",
-  "f890146a188a88d1": "New group",
-  "d56a510f04dca85a": "Add to group",
-  "0a75196df2aa988a": "Create group",
-  "be7690f6b61f2615": "Only checked threads move",
-  "73f9d8d74f88e8fc": "Enable Thread groups in Labs for the selected machines and reconnect with permission to organize threads.",
+  "b188f79bf8ddc3ec": "기존 그룹",
+  "c2cb29128044e0d2": "새 그룹",
+  "5f8d1552e8e77abe": "기존 그룹에 추가",
+  "868ae64de04a02d0": "알 수 없는 머신",
+  "2eda7007ced52b10": "그룹 제안",
+  "0877c38600e9810f": "로컬 머신러닝이 제목의 단어를 비교하고 기존 그룹에서 학습합니다. 앱 외부로 아무것도 전송되지 않습니다.",
+  "5d99295de36cb50d": "닫은 제안 초기화",
+  "74855b1be943c9f4": "스레드로 돌아가기",
+  "f89dc524b18f80ee": "지금은 확신할 만한 제안이 없습니다. 스레드를 직접 그룹화하거나 관련 작업이 더 쌓인 뒤 다시 확인하세요.",
+  "6fd42f7925c05cac": [
+    "이 제목들에는 이 그룹과 공통된 단어가 있습니다: ",
+    {
+      "t": "strong",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "aa1f11ff45b4fc90": [
+    "이 제목들에는 공통된 단어가 있습니다: ",
+    {
+      "t": "strong",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "f890146a188a88d1": "새 그룹",
+  "d56a510f04dca85a": "그룹에 추가",
+  "0a75196df2aa988a": "그룹 만들기",
+  "be7690f6b61f2615": "선택한 스레드만 이동합니다",
+  "73f9d8d74f88e8fc": "선택한 머신의 Labs에서 스레드 그룹을 활성화하고 스레드 정리 권한으로 다시 연결하세요.",
   "a3ff891f04a7a07f": "선택지",
   "0eef76cf8ecee457": "선택지 추가",
   "ee21fef822c4f18b": "표시 이름",
@@ -16806,8 +16815,8 @@
   "03ce9bea5f88ddbd": "이 앱은 이 머신이 사용자의 머신인지 확인할 수 없습니다. 붙여 넣은 페어링 코드는 해당 주소로 전송됩니다.",
   "30b696434167411f": "연결됨",
   "80bbda74ee500b82": "머신",
-  "d764b779176ac55f": "Keep open",
-  "a4041294c608e5de": "Review request",
+  "d764b779176ac55f": "열어 두기",
+  "a4041294c608e5de": "리뷰 요청",
   "613383a88d730855": "여러 환경 연결",
   "5b94e4df777b5267": [["source"], "에서 여러 머신 연결"],
   "7a06c344a44a1337": "선택 해제",
@@ -17256,8 +17265,8 @@
   ],
   "8e73b883d41d4102": "끔",
   "f6a91589456cca50": "승인됨",
-  "fb894694957ef741": "CI green",
-  "a94f4f487f873c7c": "Draft",
+  "fb894694957ef741": "CI 통과",
+  "a94f4f487f873c7c": "초안",
   "c92657bb7f2293ff": "승인 필요",
   "f1e5c1be1ac92361": "승인",
   "fcb5f3c4d4753326": "이 연결에서는 명령을 승인할 수 없습니다. 터미널을 사용할 수 있는 클라이언트를 사용하세요.",
@@ -18924,125 +18933,102 @@
   "14c0cbf099871015": "일정 시간 후",
   "449d7c48b8113f6a": "오늘",
   "bd831a78e138f40e": "프로젝트 검색",
-  "9fbb3d2dd833e0b3": "Wake time",
-  "4d91872a78353439": "스레드 1개",
-  "e2460ababc299292": [
-    "스레드 ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "개"
+  "9fbb3d2dd833e0b3": "깨우기 시각",
+  "46eb70bb834d3134": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["스레드 ", ["count"], "개가 숨겨집니다"]
+      }
+    ]
+  ],
+  "703ff57acf5bf714": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], "개는 계속 표시됩니다"]
+      }
+    ]
+  ],
+  "83059c62347925fa": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["대기 중인 요청 ", ["count"], "개도 함께 숨겨집니다."]
+      }
+    ]
+  ],
+  "e451d00920f58b68": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["전체 프로젝트 ", ["count"], "개를 ", ["until"], "까지 다시 알림 설정"]
+      }
+    ]
+  ],
+  "0c4c1463722bf38b": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["프로젝트 ", ["count"], "개를 ", ["until"], "까지 다시 알림 설정"]
+      }
+    ]
   ],
   "604455a452e722e4": "계속 표시",
   "257a53dca8539a36": "숨길 프로젝트를 선택하세요. 확인하기 전까지 변경되지 않습니다.",
   "c507c6635c6fc1e6": "검색 결과 선택",
   "7bcf58ed913f9fc2": "다시 표시할 시간",
-  "2dd09447b15c24bc": "스레드 1개가 숨겨집니다",
-  "f47099b81eb6d1e4": [
-    "스레드 ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "개가 숨겨집니다"
-  ],
   "9c7d09bd50b76565": "모든 프로젝트가 계속 표시됩니다",
-  "95db690cc84a23bc": "1개 계속 표시",
-  "6da7eceb1b27ce44": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "개 계속 표시"
-  ],
   "e86e0b7cee9484b4": "선택 없음",
-  "cf8ae1eb711f49c9": "대기 중인 요청 1개도 숨겨집니다.",
-  "f18a5c3da52ce84d": [
-    "대기 중인 요청 ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "개도 숨겨집니다."
-  ],
   "b8de0d1e4aeffa17": "새 스레드도 포함됩니다.",
-  "ca5c390c687e18b3": "Project settings changed. Review your selection.",
+  "ca5c390c687e18b3": "프로젝트 설정이 변경되었습니다. 선택 항목을 확인하세요.",
   "c3849a6affac954a": "프로젝트 설정을 저장하지 못했습니다.",
-  "2ee7d1d2e1285323": ["Snooze ", ["_gt_1"]],
-  "3c1c68c75f0b28f1": "Runs continuing",
+  "485a4b1ca416a9b3": [["title"], " 다시 알림"],
+  "3c1c68c75f0b28f1": "실행 계속 중",
   "54ecfa06e8fa82bb": "선택 항목 숨기기",
-  "20b5ba881f2a96be": "Choose a future time",
+  "20b5ba881f2a96be": "미래 시간을 선택하세요",
   "c77dbeb7f2fcc6ea": [
-    "Snooze until ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "5f89e259a87fb285": [
-    "프로젝트 1개를 ",
     {
       "i": 1,
       "v": "v"
     },
-    "까지 숨기기"
+    "까지 다시 알림"
   ],
-  "878619f254d8836a": [
-    "전체 프로젝트 ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "개를 ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    "까지 숨기기"
-  ],
-  "73800a4788b3ddb7": [
-    "프로젝트 ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "개를 ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    "까지 숨기기"
-  ],
-  "2e72604f086cfa26": "Active runs",
-  "fc581c1b7981cb1d": "Last seen",
-  "35d848fd66382a79": "Snooze projects",
+  "51bfd309b74a2e34": "1분 미만",
+  "2e72604f086cfa26": "활성 실행",
+  "fc581c1b7981cb1d": "마지막 활동",
+  "35d848fd66382a79": "프로젝트 다시 알림",
   "217613c7d4c7b3ab": [
-    "Snoozed until ",
     {
       "i": 1,
       "v": "v"
-    }
+    },
+    "까지 다시 알림 설정됨"
   ],
-  "f510356291976f4f": "Undo",
-  "3a16e63273d7d383": "Projects",
-  "09c020d185037554": "Open threads",
-  "c5cd0e1682b54a26": "No visible projects in this selection.",
-  "7de6cc7b1fe0d9e6": "Threads",
-  "2543655df54b5176": "Active",
-  "d34263b6160d1ebb": "Requests",
-  "39b4070d872d2028": "Snooze",
-  "a19edfd5d4a6b98f": "Snoozed projects",
-  "b331747eaa1b01cd": "Restore now",
-  "084196d20ff3835b": "Quota pacing",
-  "7fe8f4fcf343f8b5": "No current quota data for this selection.",
+  "f510356291976f4f": "실행 취소",
+  "3a16e63273d7d383": "프로젝트",
+  "09c020d185037554": "열린 스레드",
+  "c5cd0e1682b54a26": "이 선택에 표시되는 프로젝트가 없습니다.",
+  "7de6cc7b1fe0d9e6": "스레드",
+  "2543655df54b5176": "활성",
+  "d34263b6160d1ebb": "요청",
+  "39b4070d872d2028": "다시 알림",
+  "a19edfd5d4a6b98f": "다시 알림 설정된 프로젝트",
+  "b331747eaa1b01cd": "지금 복원",
+  "084196d20ff3835b": "할당량 페이스",
+  "7fe8f4fcf343f8b5": "이 선택에 대한 현재 할당량 데이터가 없습니다.",
   "006e3299244f11ec": "Pulse",
   "12931284c1939ba9": [
-    "Snooze ",
     {
       "i": 1,
       "v": "v"
-    }
+    },
+    " 다시 알림"
   ],
   "e5ff1b8fe8ba62ee": "모든 다시 알림 메뉴에 표시되는 선택지로, 가까운 순서로 나열됩니다. 요일은 오늘 이후 다음 해당 요일을 뜻합니다.",
   "afdaed9cb0f89a4b": "다시 알림 옵션 기본값으로 재설정",
@@ -19518,13 +19504,24 @@
   "80d58a3fd4e4212a": "프로젝트",
   "de770505be25f1ff": "폴더",
   "ada7b9a4d96959d2": "스레드",
-  "204167c06dc9fb6e": "Status",
-  "e9f24a375252845b": "Age / wake",
-  "9053e179043d6fe4": "No threads match this view.",
-  "ffde7cc8a91bd16b": "open · settled hidden",
-  "3fe9728594a7340c": "Clear filters",
-  "9061c9db0c7c9863": "Rename group",
-  "1634e50a210ab224": "Dissolve group…",
+  "204167c06dc9fb6e": "상태",
+  "e9f24a375252845b": "경과 / 깨우기",
+  "9053e179043d6fe4": "이 보기에 일치하는 스레드가 없습니다.",
+  "fac95976691567d7": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " / ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " 열림 · 정리됨 숨김"
+  ],
+  "3fe9728594a7340c": "필터 지우기",
+  "9061c9db0c7c9863": "그룹 이름 변경",
+  "1634e50a210ab224": "그룹 해체…",
   "3c0300c97b7abfeb": [
     {
       "i": 1,
@@ -20003,10 +20000,10 @@
   "19eb5d33bba23381": "MCP 게이트웨이가 꺼져 있어 에이전트가 이 로그인을 사용하지 않습니다.",
   "412211be51fc42c1": "MCP 게이트웨이가 꺼져 있습니다. 여기서 로그인을 사용하려면 실험 기능에서 켜세요.",
   "96a93da2b0cbb58c": "실험 기능 열기",
-  "cc61c0e08d01bcfe": "All",
-  "c88195614589a1da": "Returned",
-  "0308bab3285da649": "Snoozed",
-  "ec9be44af75f2bc1": "Quiet 3d+",
+  "cc61c0e08d01bcfe": "전체",
+  "c88195614589a1da": "복귀됨",
+  "0308bab3285da649": "다시 알림 설정됨",
+  "ec9be44af75f2bc1": "3일 이상 조용함",
   "1513719fec2eab1c": "로그인됨",
   "09699211838572a5": "로그인 필요",
   "4cfc9c05b5b568d7": "기타 서버",
@@ -20190,22 +20187,15 @@
   "f08f50f15e5fb4d4": "키 관리",
   "a00f790f49e96b07": "다운로드 안 됨",
   "5d91deb6e6c5cb88": "준비됨",
-  "dd0e66edfc365dd3": ["Select ", ["title"]],
-  "051c299faaea96d1": "Groups",
-  "e84c63c6805cf289": "Suggestions",
-  "fdc22880521bfd95": "No groups yet",
-  "feebbe2e9178197c": "quiet for 3+ days",
-  "645840fee9b1419b": "ungrouped",
-  "06cc09ad0ac1bb69": "Review quiet threads",
-  "4597c0280af42889": "awake",
-  "f9ccddccd46d9bed": "snoozed",
-  "395167cb0883650d": "project",
-  "8525817d3d68153e": "projects",
-  "0bc03c19af94b1b4": "Focus here",
-  "19f49d6dd1bd57a7": "All machines",
-  "7483f232124b73b2": "selected",
-  "9c32433780998dba": "Group…",
-  "4f113bb0bc732b3d": "Clear",
+  "dd0e66edfc365dd3": [["title"], " 선택"],
+  "051c299faaea96d1": "그룹",
+  "e84c63c6805cf289": "제안",
+  "fdc22880521bfd95": "아직 그룹이 없습니다",
+  "06cc09ad0ac1bb69": "조용한 스레드 검토",
+  "0bc03c19af94b1b4": "여기에 집중",
+  "19f49d6dd1bd57a7": "모든 머신",
+  "9c32433780998dba": "그룹…",
+  "4f113bb0bc732b3d": "지우기",
   "d659486fcc3a2f0b": [
     "첫 받아쓰기는 ",
     ["label"],
@@ -20694,7 +20684,7 @@
   "5d79960ab601b701": "단축키 선택",
   "2fbd421139ce3c29": "뒤로",
   "c4828c33d09ed09c": "앞으로",
-  "86fb10c3c29624a0": "Dashboard",
+  "86fb10c3c29624a0": "대시보드",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -20809,17 +20799,56 @@
     ]
   ],
   "5d951bbad16901a1": "고정됨",
-  "b1bde7ba0e1adb32": "Manage groups",
-  "2bbf0ffa4ce88acf": "Browse threads",
-  "a5c510be6394cee8": "All threads",
-  "536f22b18be19223": [["count"], " need you"],
-  "4c48c4eba49da3b2": "No requests",
-  "c6edb93c018fc296": "All open threads",
-  "9493d42e036ed159": "Find threads",
-  "9bfef7e9995d2dfe": "Find threads…",
-  "77b412babfa42110": "All machines",
-  "23fd5cfab259f5e1": "Select visible threads",
-  "0e9ffd524fc0f0ba": "Manage group",
+  "b1bde7ba0e1adb32": "그룹 관리",
+  "2bbf0ffa4ce88acf": "스레드 둘러보기",
+  "a5c510be6394cee8": "모든 스레드",
+  "eb61a3b5f74c6a29": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], "개 확인 필요"]
+      }
+    ]
+  ],
+  "4c48c4eba49da3b2": "요청 없음",
+  "8a5a25a86386d49b": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], "개 3일 이상 조용함"]
+      }
+    ]
+  ],
+  "e8bee3cebd67cd0a": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["그룹 없음 ", ["count"], "개"]
+      }
+    ]
+  ],
+  "c6edb93c018fc296": "열린 스레드 모두 보기",
+  "669e7630bfebf498": [
+    ["awake"],
+    "개 활성 · ",
+    ["snoozed"],
+    "개 다시 알림 · ",
+    [
+      "count",
+      "plural",
+      {
+        "other": ["프로젝트 ", ["count"], "개"]
+      }
+    ]
+  ],
+  "9493d42e036ed159": "스레드 찾기",
+  "9bfef7e9995d2dfe": "스레드 찾기…",
+  "77b412babfa42110": "모든 머신",
+  "23fd5cfab259f5e1": "표시된 스레드 선택",
+  "0e9ffd524fc0f0ba": "그룹 관리",
   "c44f94c59e5d5430": [
     [
       "count",
@@ -20844,76 +20873,86 @@
   "9f20632581a1de90": "고정",
   "fcd14f3717170dae": "고정 해제",
   "8e800a9dfe7f9487": "정리",
-  "0a71cbf6e956724e": "View group",
-  "10702fec53746dce": "Syncing machines…",
-  "998a98e566ea871d": "There are no requests or reminders here.",
-  "cfadc17cd3ded991": "Approval",
-  "25971e402fcc1858": "Input",
-  "4d04bf9a6c45879e": "Guest",
-  "07d225dd405d3055": "Plan ready",
-  "1540d406b8621a27": "Rate limit",
-  "1168d0b54232a485": "Failed",
-  "3de97f48fc08fea5": "Woke",
-  "34ef403e58538506": "Unread",
-  "ff1728d6a7065373": "Working",
-  "5fa281c639117f55": "Starting",
-  "ee2e4562ff3c6874": "Waiting",
+  "0a71cbf6e956724e": "그룹 보기",
+  "10702fec53746dce": "머신 동기화 중…",
+  "998a98e566ea871d": "여기에는 요청이나 리마인더가 없습니다.",
+  "1a3cc706290a897b": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["서브에이전트 ", ["count"], "개 대기 중"]
+      }
+    ]
+  ],
+  "b52e57d0c56118a0": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["서브에이전트 ", ["count"], "개와 함께 실행 중"]
+      }
+    ]
+  ],
+  "cfadc17cd3ded991": "승인",
+  "25971e402fcc1858": "입력",
+  "4d04bf9a6c45879e": "게스트",
+  "07d225dd405d3055": "계획 준비됨",
+  "1540d406b8621a27": "사용량 제한",
+  "1168d0b54232a485": "실패",
+  "3de97f48fc08fea5": "깨어남",
+  "34ef403e58538506": "읽지 않음",
+  "ff1728d6a7065373": "작업 중",
+  "5fa281c639117f55": "시작 중",
+  "ee2e4562ff3c6874": "대기 중",
   "515da1d82d6d5f04": [
     {
       "i": 1,
       "v": "v"
     },
-    " is syncing"
+    " 동기화 중"
   ],
-  "a7c1b05e02bf7f52": "Machine is syncing",
+  "a7c1b05e02bf7f52": "머신 동기화 중",
   "4230b4916e5e91f7": [
     {
       "i": 1,
       "v": "v"
     },
-    " is reconnecting"
+    " 다시 연결 중"
   ],
-  "90682ae4a4c3d8d2": "Machine is reconnecting",
+  "90682ae4a4c3d8d2": "머신 다시 연결 중",
   "e416b1a64f13d74d": [
     {
       "i": 1,
       "v": "v"
     },
-    " disconnected while active"
+    " 실행 중 연결 끊김"
   ],
-  "1b3165c4b1a48045": "Machine disconnected while active",
-  "c69037861ee755c7": "Starting provider session",
-  "f354c59a1635ebbd": [
-    "Waiting on ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " subagents"
-  ],
-  "474bfe7b15ace9a9": "Waiting on delegated thread",
-  "8b4664c8e6851576": "Waiting on background work",
-  "84b163796d7a6547": "Running on linked machine",
-  "86cc50feda921950": [
-    "Active run with ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " subagents"
-  ],
-  "e87af7d5dc199626": "Active run",
-  "6d7ada707cae4c31": "Conflicts",
-  "4dd2dbf710ffe71b": "CI failed",
+  "1b3165c4b1a48045": "머신이 실행 중 연결이 끊어졌습니다",
+  "c69037861ee755c7": "프로바이더 세션 시작 중",
+  "474bfe7b15ace9a9": "위임된 스레드 대기 중",
+  "8b4664c8e6851576": "백그라운드 작업 대기 중",
+  "84b163796d7a6547": "연결된 머신에서 실행 중",
+  "e87af7d5dc199626": "활성 실행",
+  "6d7ada707cae4c31": "충돌",
+  "4dd2dbf710ffe71b": "CI 실패",
   "dd46b84dfd8849bd": "정리 취소",
   "5c3e33c17a1c7cf2": "깨우기",
-  "61b7c5b1e0c1c575": [
-    "Settle ",
-    ["count"],
-    " selected threads? You can undo each settled thread using its notice."
+  "2fc9c2d40c2a4ec2": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [
+          "선택한 스레드 ",
+          ["count"],
+          "개를 정리할까요? 정리된 각 스레드는 알림에서 실행 취소할 수 있습니다."
+        ]
+      }
+    ]
   ],
-  "f66c599a3a43168f": "These threads changed. Review the selection and try again.",
-  "8cfd1cdbc773df82": "Running now",
+  "f66c599a3a43168f": "이 스레드들이 변경되었습니다. 선택 항목을 확인한 뒤 다시 시도하세요.",
+  "8cfd1cdbc773df82": "지금 실행 중",
   "f8fec76a8dea38d4": "보내지 않은 초안",
   "b0b811c800c8af57": "스레드 고정 해제",
   "4851fe12e61ec84b": "깨어남 알림 닫기",
@@ -21540,37 +21579,51 @@
     ]
   ],
   "19ace67a44293eba": "사용량",
-  "aed763efb0a6d555": "New thread",
+  "aed763efb0a6d555": "새 스레드",
   "68ed5255df1ea299": [
     ["remaining"],
-    "% left, ",
+    "% 남음, 기간 ",
     ["timeLeft"],
-    "% of window left (tick = even pace). Resets in ",
+    "% 남음(눈금 = 균등 페이스). ",
     ["resetText"],
-    "."
+    " 후 초기화."
   ],
-  "cb4d00e0cf161329": [
-    ["remaining"],
-    "% left, ",
-    ["timeLeft"],
-    "% of window left (tick = even pace)."
+  "cb4d00e0cf161329": [["remaining"], "% 남음, 기간 ", ["timeLeft"], "% 남음(눈금 = 균등 페이스)."],
+  "c197f5cbd809375c": [["remaining"], "% 남음. ", ["resetText"], " 후 초기화."],
+  "f97dad6ec0b2b26a": [["remaining"], "% 남음."],
+  "6360182eb38342ef": [["points"], "%p"],
+  "4bcb32d7f4baeba5": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["초기화 ", ["count"], "회 남음"]
+      }
+    ]
   ],
-  "c197f5cbd809375c": [["remaining"], "% left. Resets in ", ["resetText"], "."],
-  "f97dad6ec0b2b26a": [["remaining"], "% left."],
-  "7cc717a224ab1087": "Burn now",
-  "95c5ecfa716e1b78": "Headroom",
-  "844bcaadbf7e217f": "On pace",
-  "fb5000ed15a69129": "Session tight",
-  "1a39885e2992efb1": "Conserve",
+  "e5cbcabcad082ef3": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["5시간 초기화 ", ["count"], "회"]
+      }
+    ]
+  ],
+  "7cc717a224ab1087": "지금 사용",
+  "95c5ecfa716e1b78": "여유 있음",
+  "844bcaadbf7e217f": "적정 페이스",
+  "fb5000ed15a69129": "세션 여유 부족",
+  "1a39885e2992efb1": "절약",
   "3ef5c308620f2dd2": [
     {
       "i": 1,
       "v": "v"
     },
-    "% left"
+    "% 남음"
   ],
   "f769de84d1b1107c": [
-    "5h ",
+    "5시간 ",
     {
       "i": 1,
       "v": "v"
@@ -21582,45 +21635,29 @@
     }
   ],
   "3124ea443f4c3b8e": [
-    "5h ",
+    "5시간 ",
     {
       "i": 1,
       "v": "v"
     },
-    "% left"
+    "% 남음"
   ],
   "cc457596ac53bd2b": [
-    "Resets in ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "14d2e509cf29d8e0": "1 reset available",
-  "e3b4fd2cb60bb3bd": [
     {
       "i": 1,
       "v": "v"
     },
-    " resets available"
+    " 후 초기화"
   ],
   "93a449fd1c71ffd9": [
-    "exp. ",
+    "만료 ",
     {
       "i": 1,
       "v": "v"
     }
   ],
-  "3f844152e894f286": "1 5h reset",
-  "0030f9ce9c3e08b5": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " 5h resets"
-  ],
-  "454eb6336c12b2ba": [
-    "Best headroom:",
+  "0d3f64181c366f27": [
+    "가장 여유 있음:",
     " ",
     {
       "t": "strong",
@@ -21636,47 +21673,51 @@
       "i": 3,
       "v": "v"
     },
-    "% left · 1 reset expires in",
+    "% 남음 ·",
     " ",
     {
+      "t": "Plural",
       "i": 4,
-      "v": "v"
-    },
-    ")"
-  ],
-  "31a641bcaf3b97a0": [
-    "Best headroom:",
-    " ",
-    {
-      "t": "strong",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
+      "d": {
+        "b": {
+          "one": {
+            "t": "C5",
+            "i": 5,
+            "c": [
+              "초기화 ",
+              {
+                "i": 6,
+                "v": "v"
+              },
+              "회, ",
+              {
+                "i": 7,
+                "v": "v"
+              },
+              " 후 만료"
+            ]
+          },
+          "other": [
+            "초기화 ",
+            {
+              "i": 5,
+              "v": "v"
+            },
+            "회, 다음 만료 ",
+            {
+              "i": 6,
+              "v": "v"
+            },
+            " 후"
+          ]
+        },
+        "t": "p"
       }
-    },
-    " ",
-    "(",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    "% left ·",
-    " ",
-    {
-      "i": 4,
-      "v": "v"
-    },
-    " resets, next expires in",
-    " ",
-    {
-      "i": 5,
-      "v": "v"
     },
     ")"
   ],
   "8192b0bfc1dcfe54": [
-    "Best headroom:",
+    "가장 여유 있음:",
     " ",
     {
       "t": "strong",
@@ -21692,20 +21733,20 @@
       "i": 3,
       "v": "v"
     },
-    "% left, resets in ",
+    "% 남음, ",
     {
       "i": 4,
       "v": "v"
     },
-    ", +",
+    " 후 초기화, 페이스 대비 +",
     {
       "i": 5,
       "v": "v"
     },
-    "% under pace)"
+    "%)"
   ],
   "8ce19808a8a7b290": [
-    "Best headroom:",
+    "가장 여유 있음:",
     " ",
     {
       "t": "strong",
@@ -21721,22 +21762,31 @@
       "i": 3,
       "v": "v"
     },
-    "% left)"
+    "% 남음)"
   ],
-  "06de1f6f47bd8fa3": "All provider windows are on pace or tight.",
-  "a7c04585baa846e9": "All limits",
-  "e97775356c7b6491": "Open daily usage and provider limits",
+  "06de1f6f47bd8fa3": "모든 프로바이더 할당량 기간이 적정 페이스이거나 빠듯합니다.",
+  "a7c04585baa846e9": "모든 한도",
+  "e97775356c7b6491": "일별 사용량 및 프로바이더 한도 열기",
   "41f63ee61c77fd3e": [
-    "Today's spend and tokens reported by ",
-    ["reporting"],
-    " of ",
+    "전체 ",
     ["total"],
-    " machines"
+    "대 중 ",
+    ["reporting"],
+    "대 머신에서 보고된 오늘의 비용 및 토큰"
   ],
-  "32d87fd3fb96dca0": "Today's spend and tokens across connected machines",
-  "ca4c9a2f87404e30": "Machines",
-  "a65ad03dda72be9a": "All",
-  "0eab238e81bbea44": "Reconnecting",
+  "32d87fd3fb96dca0": "연결된 머신 전체의 오늘 비용 및 토큰",
+  "ca4c9a2f87404e30": "머신",
+  "353bf903a51595ac": [
+    [
+      "total",
+      "plural",
+      {
+        "other": ["머신 ", ["reporting"], "/", ["total"], "대"]
+      }
+    ]
+  ],
+  "a65ad03dda72be9a": "전체",
+  "0eab238e81bbea44": "다시 연결 중",
   "735721dc1728e03f": [
     "API 추정치에는 가격 없는 기록 ",
     {
@@ -21981,13 +22031,69 @@
   "5d8d278ff828102d": "모든 워크플로",
   "3b0f1659172107e4": "모든 유형",
   "33f61ceb98a7f91d": "오래된순",
-  "9e1c076f1b763ad3": "Across your connected machines",
-  "c838af3c8d0b28ae": "Focused on",
-  "c7c8f2165b78eeea": "open",
-  "69cb254962a61acc": "requests outside focus",
-  "e31e743cd1867768": "Exit focus",
-  "9e06624808b38023": "Thread groups are off on some machines",
-  "bed981c6b2b995c9": "Enable Thread groups in Labs for each machine you want to organize. Its agents can also read and change groups. You choose whether to enable it.",
+  "9e1c076f1b763ad3": "연결된 모든 머신 기준",
+  "e27144b6f0ba02bc": [
+    {
+      "t": "strong",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    "에 집중 중 · ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " / ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    " 열림 · ",
+    {
+      "t": "Plural",
+      "i": 5,
+      "d": {
+        "b": {
+          "one": {
+            "t": "C6",
+            "i": 6,
+            "c": [
+              "집중 범위 밖 요청 ",
+              {
+                "i": 7,
+                "v": "v"
+              },
+              "개"
+            ]
+          },
+          "other": [
+            "집중 범위 밖 요청 ",
+            {
+              "i": 6,
+              "v": "v"
+            },
+            "개"
+          ]
+        },
+        "t": "p"
+      }
+    }
+  ],
+  "e31e743cd1867768": "집중 종료",
+  "9e06624808b38023": "일부 머신에서 스레드 그룹이 꺼져 있습니다",
+  "bed981c6b2b995c9": "정리하려는 각 머신의 Labs에서 스레드 그룹을 활성화하세요. 해당 머신의 에이전트도 그룹을 읽고 변경할 수 있습니다. 활성화 여부는 직접 선택할 수 있습니다.",
+  "d95855c349d15cb6": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["스레드 ", ["count"], "개"]
+      }
+    ]
+  ],
   "fafb84c35e1cd95d": "최신순",
   "5609160185fd6322": [
     {
@@ -22060,7 +22166,7 @@
   "b64bad46b0393fcc": "실행 읽기",
   "8779da9f65deb1b4": "필터",
   "115c69de3202f664": "열기",
-  "748bdfca24e20ff4": "Same checkout",
+  "748bdfca24e20ff4": "동일한 체크아웃",
   "a7cada74ffde72c4": [
     [
       "count",
@@ -22291,7 +22397,14 @@
   "9c9a6ea7c8960867": "Core",
   "fbcc2fc5d296ba52": "할당량 확인 불가",
   "788d544da2df7d62": "Core 세션 파일 열기",
-  "001af5bddeade11f": "로컬 일시 중지 가져오기",
+  "a73bf41c1bb5afd8": [
+    "로컬 다시 알림 가져오기 (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
   "540ff88d23be5034": [["title"], " 요약"],
   "6db6491ad27026c9": "목표",
   "59f7e2c223e4535e": "진행 상황",

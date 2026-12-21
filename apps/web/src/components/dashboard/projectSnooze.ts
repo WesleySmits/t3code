@@ -9,11 +9,17 @@ import { useSyncExternalStore } from "react";
 type Member = { readonly environmentId: string; readonly projectId: string };
 export type ProjectDuration = "hour" | "sixty" | "today" | "custom" | SnoozePreset;
 
-export function projectEvening(now: Date, presets: readonly SnoozePresetSetting[], resolve?: M) {
+export function projectEvening(
+  now: Date,
+  presets: readonly SnoozePresetSetting[],
+  resolve?: M,
+  formatTime?: (date: Date) => string,
+  locale?: string,
+) {
   const isEvening = (preset: SnoozePresetSetting) =>
     preset.kind === "at" && preset.day === "today" && preset.time >= "17:00";
   const setting = presets.find(isEvening) ?? DEFAULT_SNOOZE_PRESETS.find(isEvening);
-  return setting ? resolveSnoozePreset(setting, now, undefined, resolve) : null;
+  return setting ? resolveSnoozePreset(setting, now, formatTime, resolve, locale) : null;
 }
 
 export function memberKey(member: Member) {

@@ -51,6 +51,7 @@ function applyLanguageSetting(): void {
 export function startI18n(): void {
   // GT notifies the provider before setLocale resolves; the same catalog can also change region without notifying.
   onLocaleChange((locale) => {
+    document.documentElement.lang = locale;
     if (requested?.catalogLocale === locale) applyFormatting(requested.formattingLocale);
   });
   subscribeClientSettings(applyLanguageSetting);

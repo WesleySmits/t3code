@@ -1,7 +1,9 @@
-import { T, useGT } from "gt-react";
+import { T, Var, useGT, useLocale } from "gt-react";
 import { useRef } from "react";
 import { TriangleAlertIcon } from "lucide-react";
+import { useClientSettings } from "../../../hooks/useSettings";
 import { readPrimaryEnvironmentId } from "../../../state/environments";
+import { formatShortTimestamp } from "../../../timestampFormat";
 import { Button } from "../../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../../ui/menu";
 import { toastManager } from "../../ui/toast";
@@ -18,6 +20,8 @@ async function openSession(file: File) {
 
 export function CoreStatus() {
   const gt = useGT();
+  const locale = useLocale();
+  const timestampFormat = useClientSettings((s) => s.timestampFormat);
   const state = useCore();
   const groups = useSnoozeGroups();
   const local = useProjectSnoozes();
@@ -75,7 +79,7 @@ export function CoreStatus() {
           {online && state.overview && (
             <div className="px-2 py-1 text-xs text-muted-foreground">
               <T>Pulse</T> · {state.overview.revision} ·{" "}
-              {new Date(state.overview.generatedAt).toLocaleTimeString()}
+              {formatShortTimestamp(state.overview.generatedAt, timestampFormat, locale)}
             </div>
           )}
           {!online && (
@@ -85,7 +89,9 @@ export function CoreStatus() {
           )}
           {online && local.size > 0 && (
             <MenuItem onClick={() => void migrate()}>
-              <T>Import local snoozes</T> ({local.size})
+              <T>
+                Import local snoozes (<Var>{local.size}</Var>)
+              </T>
             </MenuItem>
           )}
           {state.canRetry && (online || problem) && (

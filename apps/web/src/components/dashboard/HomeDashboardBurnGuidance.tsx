@@ -1,6 +1,6 @@
 import { formatDuration } from "@t3tools/shared/usageLimitsCopy";
 import { Link } from "@tanstack/react-router";
-import { T, Var, useGT, useMessages } from "gt-react";
+import { Plural, T, Var, part, plural, useGT, useMessages } from "gt-react";
 import { ArrowUpRightIcon, FlameIcon, RotateCcwIcon } from "lucide-react";
 
 import { Badge } from "../ui/badge";
@@ -202,8 +202,9 @@ export function BurnQuotaCard({
                 item.surplusPercent > 0 ? "text-success-foreground" : "text-warning-foreground"
               }
             >
-              {item.surplusPercent > 0 ? "+" : ""}
-              {item.surplusPercent} pp
+              {gt({ context: "percentage points" })`${{
+                points: `${item.surplusPercent > 0 ? "+" : ""}${item.surplusPercent}`,
+              }} pp`}
             </span>
           ) : null}
         </div>
@@ -242,13 +243,13 @@ export function BurnQuotaCard({
               <span className="inline-flex min-w-0 items-center gap-1 font-medium">
                 <RotateCcwIcon className="size-3 shrink-0" />
                 <span className="truncate">
-                  {item.resetCredits.availableCount === 1 ? (
-                    <T>1 reset available</T>
-                  ) : (
-                    <T>
-                      <Var>{item.resetCredits.availableCount}</Var> resets available
-                    </T>
-                  )}
+                  {gt`${plural(
+                    { count: item.resetCredits.availableCount },
+                    {
+                      one: part`${{ count: item.resetCredits.availableCount }} reset available`,
+                      other: part`${{ count: item.resetCredits.availableCount }} resets available`,
+                    },
+                  )}`}
                 </span>
               </span>
               {creditExpiresText ? (
@@ -271,13 +272,13 @@ export function BurnQuotaCard({
               <span className="inline-flex min-w-0 items-center gap-1 font-medium">
                 <RotateCcwIcon className="size-3 shrink-0" />
                 <span className="truncate">
-                  {item.sessionResetCredits.availableCount === 1 ? (
-                    <T>1 5h reset</T>
-                  ) : (
-                    <T>
-                      <Var>{item.sessionResetCredits.availableCount}</Var> 5h resets
-                    </T>
-                  )}
+                  {gt`${plural(
+                    { count: item.sessionResetCredits.availableCount },
+                    {
+                      one: part`${{ count: item.sessionResetCredits.availableCount }} 5h reset`,
+                      other: part`${{ count: item.sessionResetCredits.availableCount }} 5h resets`,
+                    },
+                  )}`}
                 </span>
               </span>
               {sessionCreditExpiresText ? (
@@ -322,26 +323,26 @@ export function HomeDashboardBurnGuidance({
           {topPick ? (
             <span className="text-muted-foreground">
               {topPick.resetCredits && topCreditExpiresText ? (
-                topPick.resetCredits.availableCount === 1 ? (
-                  <T>
-                    Best headroom:{" "}
-                    <strong className="font-semibold text-foreground">
-                      <Var>{topPick.title}</Var>
-                    </strong>{" "}
-                    (<Var>{topPick.remainingPercent}</Var>% left · 1 reset expires in{" "}
-                    <Var>{topCreditExpiresText}</Var>)
-                  </T>
-                ) : (
-                  <T>
-                    Best headroom:{" "}
-                    <strong className="font-semibold text-foreground">
-                      <Var>{topPick.title}</Var>
-                    </strong>{" "}
-                    (<Var>{topPick.remainingPercent}</Var>% left ·{" "}
+                <T>
+                  Best headroom:{" "}
+                  <strong className="font-semibold text-foreground">
+                    <Var>{topPick.title}</Var>
+                  </strong>{" "}
+                  (<Var>{topPick.remainingPercent}</Var>% left ·{" "}
+                  <Plural
+                    n={topPick.resetCredits.availableCount}
+                    one={
+                      <>
+                        <Var>{topPick.resetCredits.availableCount}</Var> reset expires in{" "}
+                        <Var>{topCreditExpiresText}</Var>
+                      </>
+                    }
+                  >
                     <Var>{topPick.resetCredits.availableCount}</Var> resets, next expires in{" "}
-                    <Var>{topCreditExpiresText}</Var>)
-                  </T>
-                )
+                    <Var>{topCreditExpiresText}</Var>
+                  </Plural>
+                  )
+                </T>
               ) : topResetText && topPick.surplusPercent !== null && topPick.surplusPercent > 0 ? (
                 <T>
                   Best headroom:{" "}

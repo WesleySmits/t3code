@@ -33,6 +33,8 @@ import {
   type LimitPresentations,
 } from "@t3tools/shared/usageLimits";
 
+import { mSource, msg } from "gt-react";
+import type { MessageResolver } from "../../i18n/messages";
 import { isLatestRunSettled } from "../../session-logic";
 import { resolveThreadLastVisitedAt } from "../Sidebar.logic";
 
@@ -1037,17 +1039,26 @@ export function resolveQuotaBurnGuidance(
 export function formatCompactDuration(
   iso: string | null | undefined,
   nowMs: number,
+  resolve: MessageResolver = mSource,
 ): string | null {
   if (!iso || Number.isNaN(nowMs)) return null;
   const startMs = Date.parse(iso);
   if (Number.isNaN(startMs)) return null;
   const diffSeconds = Math.max(0, Math.floor((nowMs - startMs) / 1000));
-  if (diffSeconds < 60) return "<1m";
+  if (diffSeconds < 60) {
+    return resolve(msg({ context: "compact duration under one minute" })`<1m`);
+  }
   const minutes = Math.floor(diffSeconds / 60);
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 60) {
+    return resolve(msg({ context: "minutes, abbreviated" })`${{ count: minutes }}m`);
+  }
   const hours = Math.floor(minutes / 60);
   const remMinutes = minutes % 60;
-  if (hours < 24) return remMinutes > 0 ? `${hours}h ${remMinutes}m` : `${hours}h`;
+  if (hours < 24) {
+    return remMinutes > 0
+      ? resolve(msg`${{ hours }}h ${{ minutes: remMinutes }}m`)
+      : resolve(msg({ context: "hours, abbreviated" })`${{ count: hours }}h`);
+  }
   const days = Math.floor(hours / 24);
-  return `${days}d`;
+  return resolve(msg({ context: "days, abbreviated" })`${{ count: days }}d`);
 }

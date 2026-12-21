@@ -1,4 +1,4 @@
-import { T, Var, useGT, useLocale, useMessages } from "gt-react";
+import { T, Var, part, plural, useGT, useLocale, useMessages } from "gt-react";
 import {
   ChevronDownIcon,
   ClockIcon,
@@ -8,7 +8,7 @@ import {
   TriangleAlertIcon,
 } from "lucide-react";
 import { useState } from "react";
-import { usePrimarySettings } from "../../hooks/useSettings";
+import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
 import { Button } from "../ui/button";
 import { DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
 import { Input } from "../ui/input";
@@ -33,18 +33,19 @@ function ProjectSwitch({
   snooze: boolean;
   change: (value: boolean) => void;
 }) {
+  const gt = useGT();
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
       <div className="min-w-0 flex-1 basis-24">
         <p className="font-medium wrap-anywhere">{project.title}</p>
         <p className="text-xs tabular-nums text-muted-foreground">
-          {project.count === 1 ? (
-            <T>1 thread</T>
-          ) : (
-            <T>
-              <Var>{project.count}</Var> threads
-            </T>
-          )}
+          {gt`${plural(
+            { count: project.count },
+            {
+              one: part`${{ count: project.count }} thread`,
+              other: part`${{ count: project.count }} threads`,
+            },
+          )}`}
         </p>
       </div>
       <div
@@ -93,6 +94,7 @@ export function ProjectSnoozeEditor({
   const gt = useGT();
   const locale = useLocale();
   const m = useMessages();
+  const timestampFormat = useClientSettings((s) => s.timestampFormat);
   const presets = usePrimarySettings((settings) => settings.snoozePresets);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set());
   const [search, setSearch] = useState("");
@@ -121,11 +123,23 @@ export function ProjectSnoozeEditor({
     custom: gt`Custom…`,
   };
   const label = (d: ProjectDuration) => (typeof d === "string" ? labels[d] : d.label);
-  const evening = projectEvening(new Date(nowMs), presets, m);
+  const hour12Option =
+    timestampFormat === "locale" ? {} : { hour12: timestampFormat === "12-hour" };
+  const format = new Intl.DateTimeFormat(locale, {
+    hour: "numeric",
+    minute: "2-digit",
+    ...hour12Option,
+  });
+  const evening = projectEvening(
+    new Date(nowMs),
+    presets,
+    m,
+    (date) => format.format(date),
+    locale,
+  );
   const options: ProjectDuration[] = ["hour", "sixty"];
   if (evening) options.push(evening);
   options.push("today", "custom");
-  const format = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" });
   const end = projectDeadline(duration, nowMs, custom);
   const until =
     end === null
@@ -136,6 +150,7 @@ export function ProjectSnoozeEditor({
             : { month: "short", day: "numeric" }),
           hour: "numeric",
           minute: "2-digit",
+          ...hour12Option,
         }).format(end);
   const canAdd = matches.some((p) => !chosen.has(p.id));
   const apply = () => {
@@ -256,13 +271,13 @@ export function ProjectSnoozeEditor({
             {count ? (
               <strong className="flex items-center gap-1.5 font-medium text-foreground">
                 <MoonIcon className="size-4" />
-                {hidden === 1 ? (
-                  <T>1 thread will be hidden</T>
-                ) : (
-                  <T>
-                    <Var>{hidden}</Var> threads will be hidden
-                  </T>
-                )}
+                {gt`${plural(
+                  { count: hidden },
+                  {
+                    one: part`${{ count: hidden }} thread will be hidden`,
+                    other: part`${{ count: hidden }} threads will be hidden`,
+                  },
+                )}`}
               </strong>
             ) : (
               <strong className="flex items-center gap-1.5 font-medium">
@@ -273,13 +288,13 @@ export function ProjectSnoozeEditor({
             {bulk && (
               <span className="text-xs text-muted-foreground">
                 {count ? (
-                  visible === 1 ? (
-                    <T>1 stays visible</T>
-                  ) : (
-                    <T>
-                      <Var>{visible}</Var> stay visible
-                    </T>
-                  )
+                  gt`${plural(
+                    { count: visible },
+                    {
+                      one: part`${{ count: visible }} stays visible`,
+                      other: part`${{ count: visible }} stay visible`,
+                    },
+                  )}`
                 ) : (
                   <T>0 selected</T>
                 )}
@@ -289,13 +304,13 @@ export function ProjectSnoozeEditor({
           {blocked > 0 && (
             <p className="flex items-center gap-1.5 text-xs text-warning-foreground">
               <TriangleAlertIcon className="size-4" />
-              {blocked === 1 ? (
-                <T>1 pending request will also be hidden.</T>
-              ) : (
-                <T>
-                  <Var>{blocked}</Var> pending requests will also be hidden.
-                </T>
-              )}
+              {gt`${plural(
+                { count: blocked },
+                {
+                  one: part`${{ count: blocked }} pending request will also be hidden.`,
+                  other: part`${{ count: blocked }} pending requests will also be hidden.`,
+                },
+              )}`}
             </p>
           )}
           {count > 0 && (
@@ -324,18 +339,22 @@ export function ProjectSnoozeEditor({
               <T>
                 Snooze until <Var>{until}</Var>
               </T>
-            ) : count === 1 ? (
-              <T>
-                Snooze 1 project until <Var>{until}</Var>
-              </T>
-            ) : count === projects.length ? (
-              <T>
-                Snooze all <Var>{count}</Var> projects until <Var>{until}</Var>
-              </T>
+            ) : count === projects.length && count > 1 ? (
+              gt`${plural(
+                { count },
+                {
+                  one: part`Snooze all ${{ count }} project until ${{ until }}`,
+                  other: part`Snooze all ${{ count }} projects until ${{ until }}`,
+                },
+              )}`
             ) : (
-              <T>
-                Snooze <Var>{count}</Var> projects until <Var>{until}</Var>
-              </T>
+              gt`${plural(
+                { count },
+                {
+                  one: part`Snooze ${{ count }} project until ${{ until }}`,
+                  other: part`Snooze ${{ count }} projects until ${{ until }}`,
+                },
+              )}`
             )}
           </Button>
         </div>

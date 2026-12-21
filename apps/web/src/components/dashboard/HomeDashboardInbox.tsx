@@ -4,7 +4,7 @@ import type {
 } from "@t3tools/client-runtime/state/models";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { Link } from "@tanstack/react-router";
-import { T, Var, useGT } from "gt-react";
+import { T, Var, useGT, useMessages } from "gt-react";
 import { ArrowRightIcon, CheckIcon, ClockIcon } from "lucide-react";
 import { useState } from "react";
 import type { EnvironmentPresentation } from "../../state/environments";
@@ -61,6 +61,7 @@ export function HomeDashboardInbox({
   onBrowseGroup: (scope: DashboardScope) => void;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const sections = inboxSections(items);
   const settleableUnread = items
@@ -176,7 +177,7 @@ export function HomeDashboardInbox({
                       ) : null}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      {formatCompactDuration(item.activityAt, nowMs)}
+                      {formatCompactDuration(item.activityAt, nowMs, m)}
                     </span>
                   </button>
                 </SummaryRow>

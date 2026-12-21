@@ -1,7 +1,7 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { ThreadGroup } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
-import { T, useGT } from "gt-react";
+import { T, Var, useGT, useLocale } from "gt-react";
 import { useState } from "react";
 import { ArrowLeftIcon, LightbulbIcon } from "lucide-react";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
@@ -175,6 +175,7 @@ function SuggestionReview({
   environments: readonly EnvironmentPresentation[];
 }) {
   const gt = useGT();
+  const locale = useLocale();
   const [name, setName] = useState(idea.name);
   const [targetId, setTargetId] = useState(idea.targetGroupId);
   const [unchecked, setUnchecked] = useLocalStorage(UNCHECKED_KEY, EMPTY_STRINGS, StoredStrings);
@@ -233,10 +234,27 @@ function SuggestionReview({
       </p>
       <h3 className="text-xl font-semibold">{target?.name ?? name}</h3>
       <p className="text-sm leading-relaxed text-muted-foreground">
-        {target
-          ? gt`These titles have words in common with this group:`
-          : gt`These titles have words in common:`}{" "}
-        <strong className="text-foreground">{idea.terms.join(", ")}</strong>.
+        {target ? (
+          <T>
+            These titles have words in common with this group:{" "}
+            <strong className="text-foreground">
+              <Var>
+                {new Intl.ListFormat(locale, { style: "narrow", type: "unit" }).format(idea.terms)}
+              </Var>
+            </strong>
+            .
+          </T>
+        ) : (
+          <T>
+            These titles have words in common:{" "}
+            <strong className="text-foreground">
+              <Var>
+                {new Intl.ListFormat(locale, { style: "narrow", type: "unit" }).format(idea.terms)}
+              </Var>
+            </strong>
+            .
+          </T>
+        )}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-40 flex-1">

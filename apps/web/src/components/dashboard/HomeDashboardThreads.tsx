@@ -6,11 +6,13 @@ import type {
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import { Link } from "@tanstack/react-router";
-import { T, useGT, useMessages } from "gt-react";
+import { T, Var, part, plural, useGT, useLocale, useMessages } from "gt-react";
 import { ArrowRightIcon, CheckIcon, EllipsisIcon, PinIcon, LightbulbIcon } from "lucide-react";
 import { useState } from "react";
+import { useClientSettings } from "../../hooks/useSettings";
 import type { EnvironmentPresentation } from "../../state/environments";
 import { buildThreadRouteParams } from "../../threadRoutes";
+import { formatDateTimeTimestamp } from "../../timestampFormat";
 import { openThreadGroupDialog } from "../ThreadGroupDialog";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -66,6 +68,7 @@ export function HomeDashboardThreads({
   onExclude: (keys: readonly string[]) => void;
 }) {
   const gt = useGT();
+  const locale = useLocale();
   const filterLabels: Record<DashboardThreadFilter, string> = {
     all: gt`All`,
     needsYou: gt`Needs you`,
@@ -97,9 +100,11 @@ export function HomeDashboardThreads({
     ).values(),
   ].toSorted(
     (a, b) =>
-      Number(a.key === "ungrouped") - Number(b.key === "ungrouped") || a.name.localeCompare(b.name),
+      Number(a.key === "ungrouped") - Number(b.key === "ungrouped") ||
+      a.name.localeCompare(b.name, locale),
   );
   const subset = threads.filter((thread) => inDashboardScope(thread, scope));
+  const normalizedQuery = query.toLocaleLowerCase(locale);
   const visible = subset.filter(
     (thread) =>
       matchesDashboardFilter(thread, attention.get(dashboardThreadKey(thread)), filter, nowIso) &&
@@ -111,13 +116,19 @@ export function HomeDashboardThreads({
         environmentNames.get(thread.environmentId),
       ]
         .join(" ")
-        .toLowerCase()
-        .includes(query.toLowerCase()),
+        .toLocaleLowerCase(locale)
+        .includes(normalizedQuery),
   );
   const selected = visible.filter((thread) => selection.has(dashboardThreadKey(thread)));
   const projectCount = new Set(
     subset.map((thread) => `${thread.environmentId}:${thread.projectId}`),
   ).size;
+  const quietCount = threads.filter((thread) =>
+    matchesDashboardFilter(thread, attention.get(dashboardThreadKey(thread)), "quiet", nowIso),
+  ).length;
+  const ungroupedCount = threads.filter((thread) => !thread.group).length;
+  const awakeCount = subset.filter((thread) => !effectiveSnoozed(thread, { now: nowIso })).length;
+  const snoozedCount = subset.filter((thread) => effectiveSnoozed(thread, { now: nowIso })).length;
   const reset = () => {
     setFilter("all");
     setQuery("");
@@ -220,7 +231,15 @@ export function HomeDashboardThreads({
                     {entry?.name ?? gt`All threads`}
                   </span>
                   <span className="block truncate text-2xs text-muted-foreground">
-                    {needs ? gt`${{ count: needs }} need you` : gt`No requests`}
+                    {needs
+                      ? gt`${plural(
+                          { count: needs },
+                          {
+                            one: part`${{ count: needs }} needs you`,
+                            other: part`${{ count: needs }} need you`,
+                          },
+                        )}`
+                      : gt`No requests`}
                   </span>
                 </span>
                 <Badge size="sm" variant="secondary">
@@ -232,20 +251,22 @@ export function HomeDashboardThreads({
         </nav>
         <div className="mt-auto border-t border-border/60 px-2 pt-3 text-xs text-muted-foreground">
           <p>
-            {
-              threads.filter((thread) =>
-                matchesDashboardFilter(
-                  thread,
-                  attention.get(dashboardThreadKey(thread)),
-                  "quiet",
-                  nowIso,
-                ),
-              ).length
-            }{" "}
-            <T>quiet for 3+ days</T>
+            {gt`${plural(
+              { count: quietCount },
+              {
+                one: part`${{ count: quietCount }} quiet for 3+ days`,
+                other: part`${{ count: quietCount }} quiet for 3+ days`,
+              },
+            )}`}
           </p>
           <p className="mt-1">
-            {threads.filter((thread) => !thread.group).length} <T>ungrouped</T>
+            {gt`${plural(
+              { count: ungroupedCount },
+              {
+                one: part`${{ count: ungroupedCount }} ungrouped`,
+                other: part`${{ count: ungroupedCount }} ungrouped`,
+              },
+            )}`}
           </p>
           <div className="mt-2">
             <Button
@@ -271,11 +292,13 @@ export function HomeDashboardThreads({
               <span className="ml-1 text-muted-foreground">{subset.length}</span>
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              {subset.filter((thread) => !effectiveSnoozed(thread, { now: nowIso })).length}{" "}
-              <T>awake</T> ·{" "}
-              {subset.filter((thread) => effectiveSnoozed(thread, { now: nowIso })).length}{" "}
-              <T>snoozed</T> · {projectCount}{" "}
-              {projectCount === 1 ? <T>project</T> : <T>projects</T>}
+              {gt`${{ awake: awakeCount }} awake · ${{ snoozed: snoozedCount }} snoozed · ${plural(
+                { count: projectCount },
+                {
+                  one: part`${{ count: projectCount }} project`,
+                  other: part`${{ count: projectCount }} projects`,
+                },
+              )}`}
             </p>
           </div>
           <div className="flex gap-1">
@@ -367,7 +390,13 @@ export function HomeDashboardThreads({
         {selected.length > 0 ? (
           <div className="flex flex-wrap items-center justify-between gap-2 border-y border-primary/20 bg-primary/5 px-4 py-2">
             <span className="text-xs font-medium">
-              {selected.length} <T>selected</T>
+              {gt`${plural(
+                { count: selected.length },
+                {
+                  one: part`${{ count: selected.length }} selected`,
+                  other: part`${{ count: selected.length }} selected`,
+                },
+              )}`}
             </span>
             <div className="flex flex-wrap items-center gap-1">
               <Button
@@ -456,7 +485,9 @@ export function HomeDashboardThreads({
         </div>
         <div className="flex items-center justify-between border-t border-border/60 px-4 py-3 text-xs text-muted-foreground">
           <span>
-            {visible.length} / {threads.length} <T>open · settled hidden</T>
+            <T>
+              <Var>{visible.length}</Var> / <Var>{threads.length}</Var> open · settled hidden
+            </T>
           </span>
           <Button
             size="xs"
@@ -547,6 +578,7 @@ function DashboardThreadRow({
 }) {
   const gt = useGT();
   const m = useMessages();
+  const timestampFormat = useClientSettings((s) => s.timestampFormat);
   const status = dashboardThreadStatus(thread, attention, nowIso);
   const statusLabels: Record<typeof status, string> = {
     approval: gt`Approval`,
@@ -601,11 +633,17 @@ function DashboardThreadRow({
       </div>
       <SharedTooltipTrigger
         render={<span className="w-16 truncate text-2xs text-muted-foreground" />}
-        label={snoozed ? (thread.snoozedUntil ?? "") : thread.updatedAt}
+        label={
+          snoozed
+            ? thread.snoozedUntil
+              ? formatDateTimeTimestamp(thread.snoozedUntil, timestampFormat)
+              : ""
+            : formatDateTimeTimestamp(thread.updatedAt, timestampFormat)
+        }
       >
         {snoozed
           ? snoozeWakeLabel(thread.snoozedUntil!, { now: nowIso }, m)
-          : formatCompactDuration(thread.updatedAt, Date.parse(nowIso))}
+          : formatCompactDuration(thread.updatedAt, Date.parse(nowIso), m)}
       </SharedTooltipTrigger>
       <div className="w-20">
         {snoozed ? (
