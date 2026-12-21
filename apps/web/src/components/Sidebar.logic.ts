@@ -9,7 +9,9 @@ import { type ThreadListSection } from "@t3tools/client-runtime/state/thread-lis
 import {
   hasUnseenCompletion,
   resolveThreadListStatus,
+  resolveThreadListRowStatus,
   type ThreadListStatusInput,
+  type ThreadListRowStatusInput,
   waitsOnlyOnUserAction,
 } from "@t3tools/client-runtime/state/thread-status";
 import { backgroundWorkHoldsCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
@@ -217,6 +219,7 @@ export type SidebarListMarker =
   | "active-placeholder"
   | "settled-placeholder"
   | "pinned-divider"
+  | "idle-header"
   | "working-header"
   | "snoozed-header"
   | "settled-header";
@@ -254,7 +257,7 @@ function sectionAtSidebarSlot(items: readonly SidebarListItem[], index: number):
   for (let i = 0; i < index && i < items.length; i += 1) {
     const item = items[i]!;
     if (item.kind !== "marker") continue;
-    if (item.marker === "pinned-divider") section = "active";
+    if (item.marker === "pinned-divider" || item.marker === "idle-header") section = "active";
     else if (item.marker === "working-header") section = "working";
     else if (item.marker === "snoozed-header") section = "snoozed";
     else if (item.marker === "settled-header") section = "settled";
@@ -340,15 +343,13 @@ export function resolveSidebarDropTarget(
   let currentSection: SidebarSection = "pinned";
   for (const item of moved) {
     if (item.kind === "marker") {
-      if (item.marker === "pinned-divider") currentSection = "active";
-      else if (
-        item.marker === "working-header" ||
-        item.marker === "snoozed-header" ||
-        item.marker === "settled-header"
-      )
-        break;
+      if (item.marker === "pinned-divider" || item.marker === "idle-header")
+        currentSection = "active";
+      else if (item.marker === "working-header") currentSection = "working";
+      else if (item.marker === "snoozed-header" || item.marker === "settled-header") break;
       continue;
     }
+    if (currentSection === "working") continue;
     (currentSection === "pinned" ? pinnedRows : activeRows).push(item.key);
     if (item.kind === "thread")
       (currentSection === "pinned" ? pinnedOrder : activeOrder).push(item.key);
@@ -1263,6 +1264,24 @@ export function resolveWorkingStartedAt(
   thread: Pick<SidebarThreadSummary, "latestRun" | "runtime">,
 ): string | null {
   return resolveThreadWorkingStartedAt(thread);
+}
+
+export function attentionRank(
+  thread: ThreadListRowStatusInput &
+    Pick<SidebarThreadSummary, "interactionMode" | "hasActionableProposedPlan">,
+) {
+  const status = resolveThreadListRowStatus(thread);
+  if (status === "approval") return 0;
+  if (status === "input" || status === "action" || status === "request") return 1;
+  if (
+    thread.interactionMode === "plan" &&
+    thread.hasActionableProposedPlan &&
+    isLatestRunSettled(thread.latestRun, thread.runtime)
+  )
+    return 1;
+  if (status === "working" || status === "preparing" || status === "waiting") return null;
+  if (status === "limited" || status === "failed" || hasUnseenRunFailure(thread)) return 2;
+  return hasUnseenCompletion(thread) ? 3 : null;
 }
 
 export function resolveThreadStatusPill(input: {
