@@ -20,6 +20,7 @@ const CATALOGS: Readonly<Record<string, () => Promise<{ readonly default: unknow
   de: () => import("../../../mobile/src/i18n/translations/de.json", { with: { type: "json" } }),
   ja: () => import("../../../mobile/src/i18n/translations/ja.json", { with: { type: "json" } }),
   ko: () => import("../../../mobile/src/i18n/translations/ko.json", { with: { type: "json" } }),
+  nl: () => import("../../../mobile/src/i18n/translations/nl.json", { with: { type: "json" } }),
   pl: () => import("../../../mobile/src/i18n/translations/pl.json", { with: { type: "json" } }),
   ru: () => import("../../../mobile/src/i18n/translations/ru.json", { with: { type: "json" } }),
   sv: () => import("../../../mobile/src/i18n/translations/sv.json", { with: { type: "json" } }),
