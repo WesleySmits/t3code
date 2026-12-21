@@ -1,4 +1,4 @@
-# Connect the custom desktop dashboard to T3 Core
+# Connect the custom desktop dashboard to Brain
 
 The custom dashboard and its Core adapter are additions in an unofficial fork of [T3 Code](https://github.com/pingdotgg/t3code). They are not affiliated with, endorsed by or maintained by T3 Tools, Inc.
 
@@ -9,7 +9,7 @@ The dashboard starts in local mode. Connecting enables Pulse, project snooze wri
 ## Set up the connection
 
 1. Use a local Core build with the v1 project, overview and quota APIs. Follow Core's install guide to configure T3 access and, separately, any peer sync. Use the IPv4 loopback listener. Include `dashboard` in the expected quota sources if you track reporting coverage.
-2. Ask the Core owner for two **separate** client credentials. The dashboard client needs `read` and `project-snoozes:write`. The quota client needs only `quota-snapshots:write`. Core's `issue-client` command requires Core to be stopped. Start Core before connecting.
+2. Ask the Core owner for two **separate** client credentials. The dashboard client needs `read` and `project-snoozes:write`. The quota client needs only `quota-snapshots:write`. Core's `issue-client` command requires Core to be stopped. Summary cards are optional: they also need `T3_CORE_THREAD_CONTENT=on` in Core and the owner's `grant-thread-content <clientId>` for the dashboard client, also while Core is stopped. Without that grant the dashboard shows no cards and works otherwise unchanged. Start Core before connecting.
 3. From this checkout, pipe the two credentials on separate lines into the local adapter. Use a secret manager or the following interactive zsh function with shell tracing off. Set `T3_CORE_PORT` if Core uses a port other than 4317.
 
 ```zsh
@@ -31,12 +31,26 @@ start_dashboard_adapter
 
 - The desktop client maps Core's `local` identifier to the primary T3 environment for Pulse, project rules and quota. Connect only to a Core running against that primary server.
 
-- The desktop request policy strips the origin on loopback preflight. The adapter limits responses to `t3code://app`, requires a random session secret on every data request and forwards only four method/path pairs. The renderer holds the session secret in memory. Treat the temporary file as a credential. Never share it or the two Core client keys.
+- The desktop request policy strips the origin on loopback preflight. The adapter limits responses to `t3code://app`, requires a random session secret on every data request and forwards only five method/path pairs (see [Routes](#routes)). The renderer holds the session secret in memory. Treat the temporary file as a credential. Never share it or the two Core client keys.
 - Pulse uses the first eligible Core recommendation for the current machine filter. Project snoozes cover all known members regardless of that filter. Cross-Mac propagation also requires a stable repository identity and configured Core peers. Names alone cannot link projects.
 - Import uses one request per deadline, up to 32 physical members per request. A conflict or failed request leaves the affected local rules in place. Retry a lost reply in the same window. Check remaining local rules after a partial import.
 - With Core offline the sidebar and dashboard keep known active deadlines until expiry. The dashboard suspends writes and Pulse and keeps local quota pacing. Data refreshes on focus and every 30 seconds while visible.
 - Reporting sends pseudonymous account IDs, environment IDs and window measurements for connected sources. T3 retains its pacing and reset-credit calculations. Only fresh matching Core measurements can replace local readings.
 - **Disconnect** returns the dashboard to local mode. It leaves Core records intact. Stop the adapter with Ctrl+C to invalidate its session and remove its temporary file. Revoke the client credentials in Core if they may have leaked.
+
+## Routes
+
+The adapter forwards exactly these requests to Core on `127.0.0.1` and refuses every other path with 404 and every other method with 405.
+
+| Request                             | Core credential | Core access needed                          | Sends or returns                                                                   |
+| ----------------------------------- | --------------- | ------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `GET /v1/projects`                  | dashboard       | `read`                                      | Projects, identities and snooze rules                                              |
+| `GET /v1/overview`                  | dashboard       | `read`                                      | Pulse priorities, sources and quota accounts                                       |
+| `POST /v1/thread-digests`           | dashboard       | `read` and the owner's thread content grant | Thread content: titles, last message snippets, pending questions and summary cards |
+| `POST /v1/project-snoozes`          | dashboard       | `project-snoozes:write`                     | Project snooze changes                                                             |
+| `PUT /v1/quota-snapshots/dashboard` | quota           | `quota-snapshots:write`                     | Pseudonymous quota measurements                                                    |
+
+`POST /v1/thread-digests` returns thread content. Grant it only if you want summary cards in the dashboard.
 
 ## Quota pseudonyms
 
