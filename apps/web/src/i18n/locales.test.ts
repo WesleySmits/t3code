@@ -5,7 +5,11 @@ import { resolveWebLocaleSelection } from "./locales";
 describe("resolveWebLocaleSelection", () => {
   it.each([
     ["system", ["zh-TW", "en-GB"], "en", undefined],
+    ["system", ["nl-NL", "en-US"], "nl", undefined],
+    ["system", ["nl-BE"], "nl", undefined],
+    ["nl", ["en-US"], "nl", "nl"],
     ["de", ["en-US"], "de", "de"],
+    ["unsupported", ["xx-XX"], "en", undefined],
   ] as const)("%s with browser languages %j", (language, browserLocales, catalog, formatting) => {
     expect(resolveWebLocaleSelection(language, browserLocales)).toEqual({
       catalogLocale: catalog,
