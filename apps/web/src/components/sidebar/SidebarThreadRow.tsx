@@ -118,6 +118,7 @@ import {
   resolveSidebarRowAccessibility,
   type SidebarDropVerb,
   type SidebarSection,
+  attentionRank,
   resolveThreadLastVisitedAt,
   resolveWorkingStartedAt,
   useRetainedValue,
@@ -1511,6 +1512,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   ) : null;
   const showPin =
     props.isPinned && (!sortable?.isDragging || (props.dragOverPinned && props.dropVerb === null));
+  const alertPin = showPin && attentionRank({ ...thread, lastVisitedAt }) !== null;
   const pinIndicator = showPin ? (
     props.pinningSupported && canOperateThread && !sortable?.isDragging ? (
       <SharedTooltipTrigger
@@ -1530,7 +1532,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       >
         <PinIcon
           aria-hidden
-          className="size-3 shrink-0 group-hover/unpin:hidden group-focus-visible/unpin:hidden"
+          className={cn(
+            "size-3 shrink-0 group-hover/unpin:hidden group-focus-visible/unpin:hidden",
+            alertPin && "fill-current text-pin-attention",
+          )}
         />
         <PinOffIcon
           aria-hidden
@@ -1541,7 +1546,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       <PinIcon
         aria-label={gt`Pinned`}
         role="img"
-        className="size-3 shrink-0 text-muted-foreground/65"
+        className={cn(
+          "size-3 shrink-0",
+          alertPin ? "fill-current text-pin-attention" : "text-muted-foreground/65",
+        )}
       />
     )
   ) : null;

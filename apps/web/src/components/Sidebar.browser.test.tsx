@@ -1202,6 +1202,10 @@ describe("sidebar thread card layout", () => {
       </SidebarProvider>,
     );
     const working = screen.getByRole("button", { name: "Working 1" });
+    const idle = screen.getByTestId("sidebar-idle-shelf-toggle");
+    expect(
+      idle.element().compareDocumentPosition(working.element()) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     if (working.element().getAttribute("aria-expanded") !== "true") await userEvent.click(working);
     for (const state of states) {
       await expect.element(screen.getByText(thread(state).title).first()).toBeVisible();
@@ -1289,6 +1293,89 @@ describe("sidebar thread card layout", () => {
     }
   });
 
+  it("orders attention, keeps pins separate and defers read results until navigation", async () => {
+    await using _viewport = await useDesktopViewport();
+    const proj = project("inbox");
+    const start = "2026-01-01T10:00:00.000Z";
+    const end = "2026-01-01T10:03:00.000Z";
+    const run = {
+      runId: RunId.make("result"),
+      status: "completed" as const,
+      requestedAt: start,
+      startedAt: start,
+      completedAt: end,
+      assistantMessageId: null,
+    };
+    const result = { ...threadShell(proj.id, 0), lastVisitedAt: start, latestRun: run };
+    const rest: EnvironmentThreadShell[] = [
+      { ...threadShell(proj.id, 1), hasPendingUserInput: true },
+      { ...threadShell(proj.id, 2), hasPendingApprovals: true },
+      { ...threadShell(proj.id, 3), latestRun: { ...run, status: "failed" }, lastVisitedAt: start },
+      { ...threadShell(proj.id, 4), pinnedAt: start, hasPendingApprovals: true },
+      threadShell(proj.id, 5),
+      {
+        ...threadShell(proj.id, 6),
+        interactionMode: "plan",
+        hasActionableProposedPlan: true,
+        latestRun: run,
+      },
+      {
+        ...threadShell(proj.id, 7),
+        latestRun: run,
+        lastVisitedAt: start,
+        snoozedAt: start,
+        snoozedUntil: "2099-01-01T00:00:00.000Z",
+      },
+    ];
+    vi.mocked(useProjects).mockReturnValue([proj]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([result, ...rest]);
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    vi.mocked(useHandleNewThread).mockReturnValue({
+      activeDraftThread: null,
+      activeThread: null,
+      defaultProjectRef: { environmentId: proj.environmentId, projectId: proj.id },
+      defaultProjectFallbackReady: true,
+      handleNewThread: vi.fn().mockResolvedValue(null),
+      routeDraftId: null,
+      routeThreadRef: null,
+    });
+    const view = () => (
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>
+    );
+    await using screen = await render(view());
+    const needs = screen.getByRole("button", { name: /^Needs you\s*5$/i });
+    await expect.element(needs).toBeVisible();
+    const ids = () =>
+      Array.from(screen.container.querySelectorAll('[data-sidebar-parent="shelf:active"]'), (el) =>
+        el.getAttribute("data-sidebar-row")?.split("thread-").pop(),
+      );
+    expect(ids()).toEqual(["2", expect.any(String), expect.any(String), "3", "0"]);
+    expect(ids().slice(1, 3).sort()).toEqual(["1", "6"]);
+    expect(
+      screen.container.querySelector('[data-thread-item$="thread-4"] .text-pin-attention'),
+    ).not.toBeNull();
+    await userEvent.click(needs);
+    expect(ids()).toEqual([]);
+    await expect.element(screen.getByText("Thread 5").first()).toBeVisible();
+    await userEvent.click(needs);
+    const idle = screen.getByRole("button", { name: /^Idle\s*1$/ });
+    await userEvent.click(idle);
+    expect(ids()).toHaveLength(5);
+    await userEvent.click(idle);
+    vi.mocked(useThreadRouteTarget).mockReturnValue({
+      kind: "server",
+      threadRef: scopeThreadRef(result.environmentId, result.id),
+    });
+    vi.mocked(useQuietThreadShells).mockReturnValue([{ ...result, lastVisitedAt: end }, ...rest]);
+    await screen.rerender(view());
+    expect(ids()).toContain("0");
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    await screen.rerender(view());
+    expect(ids()).not.toContain("0");
+    await expect.element(screen.getByRole("button", { name: /^Idle\s*2$/ })).toBeVisible();
+  });
   it("shows the running subagents badge on a Working thread with no pending background tasks", async () => {
     await using _viewport = await useDesktopViewport();
     using stack = new DisposableStack();
