@@ -8,7 +8,7 @@ import { isThreadWorking } from "@t3tools/client-runtime/state/thread-inbox";
 import { canSnooze, threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
 import { AuthOrchestrationOperateScope, type EnvironmentId } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
-import { T, useGT } from "gt-react";
+import { Plural, T, Var, part, plural, useGT } from "gt-react";
 import { useState } from "react";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { readLocalApi } from "../../localApi";
@@ -122,7 +122,13 @@ export function HomeDashboardWorkspace({
       if (!api) return;
       const confirmed = await settlePromise(() =>
         api.dialogs.confirm(
-          gt`Settle ${{ count: targets.length }} selected threads? You can undo each settled thread using its notice.`,
+          gt`${plural(
+            { count: targets.length },
+            {
+              one: part`Settle ${{ count: targets.length }} selected thread? You can undo each settled thread using its notice.`,
+              other: part`Settle ${{ count: targets.length }} selected threads? You can undo each settled thread using its notice.`,
+            },
+          )}`,
         ),
       );
       if (confirmed._tag !== "Success" || !confirmed.value) return;
@@ -262,8 +268,23 @@ export function HomeDashboardWorkspace({
       {focus ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/20 bg-primary/5 px-4 py-2 text-xs">
           <span>
-            <T>Focused on</T> <strong>{focus.name}</strong> · {focusedOpen.length} /{" "}
-            {machineOpen.length} <T>open</T> · {outsideRequests} <T>requests outside focus</T>
+            <T>
+              Focused on{" "}
+              <strong>
+                <Var>{focus.name}</Var>
+              </strong>{" "}
+              · <Var>{focusedOpen.length}</Var> / <Var>{machineOpen.length}</Var> open ·{" "}
+              <Plural
+                n={outsideRequests}
+                one={
+                  <>
+                    <Var>{outsideRequests}</Var> request outside focus
+                  </>
+                }
+              >
+                <Var>{outsideRequests}</Var> requests outside focus
+              </Plural>
+            </T>
           </span>
           <Button
             size="xs"

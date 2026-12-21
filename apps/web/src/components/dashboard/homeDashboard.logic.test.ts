@@ -1444,6 +1444,21 @@ describe("formatCompactDuration", () => {
     expect(formatCompactDuration("2026-12-08T10:45:00.000Z", nowMs)).toBe("1h 15m");
     expect(formatCompactDuration("2026-12-06T12:00:00.000Z", nowMs)).toBe("2d");
   });
+
+  it("delegates compact duration units to the message resolver", () => {
+    const nowMs = Date.parse("2026-12-08T12:00:00.000Z");
+    const calls: unknown[] = [];
+    const resolver = ((message: unknown) => {
+      calls.push(message);
+      return "localized";
+    }) as Parameters<typeof formatCompactDuration>[2];
+    expect(formatCompactDuration("2026-12-08T11:59:30.000Z", nowMs, resolver)).toBe("localized");
+    expect(formatCompactDuration("2026-12-08T11:54:00.000Z", nowMs, resolver)).toBe("localized");
+    expect(formatCompactDuration("2026-12-08T10:45:00.000Z", nowMs, resolver)).toBe("localized");
+    expect(formatCompactDuration("2026-12-08T10:00:00.000Z", nowMs, resolver)).toBe("localized");
+    expect(formatCompactDuration("2026-12-06T12:00:00.000Z", nowMs, resolver)).toBe("localized");
+    expect(calls).toHaveLength(5);
+  });
 });
 
 describe("dashboard project snooze", () => {

@@ -8347,8 +8347,8 @@
   "636ff2633ab8e813": "使用内置前端",
   "e1ee7933d7e81c9e": "错误报告",
   "dc51ec5b41e61ba0": "首页",
-  "f2b4af56025672c8": "Dashboard",
-  "29f0824614831f53": "Overview",
+  "f2b4af56025672c8": "仪表盘",
+  "29f0824614831f53": "概览",
   "b3036052b23a9f21": "无法打开链接",
   "967eb96bfc72256f": ["请重新连接 ", ["label"], " 以设置其提供方。"],
   "e005ab50ede7a5e6": "连接一个环境以设置其提供方。",
@@ -11057,8 +11057,8 @@
   "55deb73d09aefc3a": "等待批准…",
   "54749e4dbf685fcb": "正在重新连接…",
   "3250da003a67c48e": "最多可选择 32 个项目成员。",
-  "b07b9d75aebec21c": "This hour",
-  "f8508fc9c7db919c": "One hour",
+  "b07b9d75aebec21c": "本小时",
+  "f8508fc9c7db919c": "1小时",
   "98d972592024c01a": "无法打开链接",
   "66c2203e8ec53f5e": "无法添加后端",
   "54012076139dd46f": "无法添加后端。",
@@ -15496,69 +15496,56 @@
   "b11c890761d84354": "列表",
   "493685e264877b13": "权限所属环境",
   "5b2287f7b10cfa2f": "离线",
-  "42faa3833abdafcd": "Syncing",
+  "42faa3833abdafcd": "同步中",
   "f6c66295449b0cdc": [
     {
       "i": 1,
       "v": "v"
     },
-    " live"
+    " 个运行中"
   ],
-  "2da393b5c44dfa5b": "High load",
-  "db046871e24073f1": "Today",
-  "478e85d1f1cc8d2d": "Usage unavailable",
+  "2da393b5c44dfa5b": "高负载",
+  "db046871e24073f1": "今天",
+  "478e85d1f1cc8d2d": "用量不可用",
   "9cc9ca4636cf6146": [
     {
       "i": 1,
       "v": "v"
     },
-    " tok"
+    " token"
   ],
-  "95df5ad208cc7fbd": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "/",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    " machines"
-  ],
-  "2105740b46cddc71": "Needs decision",
-  "4e96eef2d749f455": "Back from snooze",
-  "33db9717f03232b4": "Unread",
-  "d7fd5405856262ab": "Inbox",
-  "6e877b0f8c1cf78e": "Ungrouped",
-  "7b639c72736cc5a4": "Reminder",
-  "901e6da1e5becd04": "Ready to review",
-  "070a7d0e32045f40": "Rate limit",
-  "a400c4040bb2a105": "Approval",
-  "2d84f2abd5fe5225": "Plan ready",
-  "cd510d9826cff631": "Question",
-  "a3e3db5346dd7c0c": "Your reminder ended. Keep this thread open, snooze it again, or settle it.",
-  "3b32f749c0f474a3": "Open the thread to review and respond to the original request.",
-  "3034816a9b8cac27": "The result is ready to review in the original thread.",
-  "3159c4f6f80940f4": "Inbox",
+  "2105740b46cddc71": "待决策",
+  "4e96eef2d749f455": "稍后处理已到期",
+  "33db9717f03232b4": "未读",
+  "d7fd5405856262ab": "收件箱",
+  "6e877b0f8c1cf78e": "未分组",
+  "7b639c72736cc5a4": "提醒",
+  "901e6da1e5becd04": "待审查",
+  "070a7d0e32045f40": "速率限制",
+  "a400c4040bb2a105": "审批",
+  "2d84f2abd5fe5225": "方案就绪",
+  "cd510d9826cff631": "提问",
+  "a3e3db5346dd7c0c": "提醒时间已到。你可以保持此会话开启、再次稍后处理或将其收尾。",
+  "3b32f749c0f474a3": "打开会话以查看并回复原始请求。",
+  "3034816a9b8cac27": "结果已就绪，可在原始会话中查看。",
+  "3159c4f6f80940f4": "收件箱",
   "3247c7eafc07d2f5": [
-    "Settle ",
+    "收尾 ",
     {
       "i": 1,
       "v": "v"
     },
-    " of",
-    " ",
+    " / ",
     {
       "i": 2,
       "v": "v"
     }
   ],
-  "0abe870ba6d8918f": "Settle all",
-  "2769ade1e5eccf30": "New",
-  "328c62a91a5e9243": "Still syncing machines",
-  "2677495a56fe2bd2": "All caught up",
-  "43e6d5b948742ed5": "Group",
+  "0abe870ba6d8918f": "全部收尾",
+  "2769ade1e5eccf30": "新建",
+  "328c62a91a5e9243": "仍在同步机器",
+  "2677495a56fe2bd2": "全部处理完毕",
+  "43e6d5b948742ed5": "分组",
   "03f150efa96ec728": "切换到 Windows",
   "afc05571f465a89b": [
     "WSL 后端无法启动：",
@@ -15595,22 +15582,44 @@
   "5e38f7b8074332c7": ["移除选项 ", ["number"]],
   "3679cb3d5dfacae3": "从内置模型复制选项",
   "d4703b165d6e7c97": "自定义…",
-  "b188f79bf8ddc3ec": "Existing group",
-  "c2cb29128044e0d2": "New group",
-  "5f8d1552e8e77abe": "Add to existing group",
-  "5d846cc9c63119e5": "These titles have words in common with this group:",
-  "97057c3ca7351e2a": "These titles have words in common:",
-  "868ae64de04a02d0": "Unknown machine",
-  "2eda7007ced52b10": "Group suggestions",
-  "0877c38600e9810f": "Local machine learning compares title terms and learns from your existing groups. Nothing is sent outside this app.",
-  "5d99295de36cb50d": "Reset dismissed suggestions",
-  "74855b1be943c9f4": "Back to threads",
-  "f89dc524b18f80ee": "No confident suggestions right now. You can group threads manually or return after more related work appears.",
-  "f890146a188a88d1": "New group",
-  "d56a510f04dca85a": "Add to group",
-  "0a75196df2aa988a": "Create group",
-  "be7690f6b61f2615": "Only checked threads move",
-  "73f9d8d74f88e8fc": "Enable Thread groups in Labs for the selected machines and reconnect with permission to organize threads.",
+  "b188f79bf8ddc3ec": "已有分组",
+  "c2cb29128044e0d2": "新建分组",
+  "5f8d1552e8e77abe": "添加到已有分组",
+  "868ae64de04a02d0": "未知机器",
+  "2eda7007ced52b10": "分组建议",
+  "0877c38600e9810f": "本地机器学习会比对标题词汇并从你已有的分组中学习。不会向此应用外部发送任何内容。",
+  "5d99295de36cb50d": "重置已忽略的建议",
+  "74855b1be943c9f4": "返回会话列表",
+  "f89dc524b18f80ee": "目前没有高置信度建议。你可以手动分组会话，或在出现更多相关工作后再回来看看。",
+  "6fd42f7925c05cac": [
+    "这些标题与此分组包含相同词汇：",
+    {
+      "t": "strong",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    "。"
+  ],
+  "aa1f11ff45b4fc90": [
+    "这些标题包含相同词汇：",
+    {
+      "t": "strong",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    "。"
+  ],
+  "f890146a188a88d1": "新建分组",
+  "d56a510f04dca85a": "添加到分组",
+  "0a75196df2aa988a": "创建分组",
+  "be7690f6b61f2615": "仅移动已勾选的会话",
+  "73f9d8d74f88e8fc": "请在所选机器的 Labs 中启用“会话分组”，并重新连接以授予整理会话的权限。",
   "a3ff891f04a7a07f": "下拉选择",
   "0eef76cf8ecee457": "添加候选项",
   "ee21fef822c4f18b": "显示名称",
@@ -16511,8 +16520,8 @@
   "03ce9bea5f88ddbd": "此应用无法确认它是你的机器之一。你粘贴的配对码会发送到那里。",
   "30b696434167411f": "已关联",
   "80bbda74ee500b82": "机器",
-  "d764b779176ac55f": "Keep open",
-  "a4041294c608e5de": "Review request",
+  "d764b779176ac55f": "保持开启",
+  "a4041294c608e5de": "审查请求",
   "613383a88d730855": "关联多个环境",
   "5b94e4df777b5267": ["从 ", ["source"], " 链接多台机器"],
   "7a06c344a44a1337": "取消全选",
@@ -16956,8 +16965,8 @@
   ],
   "8e73b883d41d4102": "关闭",
   "f6a91589456cca50": "已批准",
-  "fb894694957ef741": "CI green",
-  "a94f4f487f873c7c": "Draft",
+  "fb894694957ef741": "CI 通过",
+  "a94f4f487f873c7c": "草稿",
   "c92657bb7f2293ff": "待批准",
   "f1e5c1be1ac92361": "批准",
   "fcb5f3c4d4753326": "此连接无法批准命令。请使用可以使用终端的客户端。",
@@ -18615,117 +18624,98 @@
   "14c0cbf099871015": "在此时长后",
   "449d7c48b8113f6a": "今天",
   "bd831a78e138f40e": "查找项目",
-  "9fbb3d2dd833e0b3": "Wake time",
-  "4d91872a78353439": "1 个会话",
-  "e2460ababc299292": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " 个会话"
+  "9fbb3d2dd833e0b3": "唤醒时间",
+  "46eb70bb834d3134": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["将隐藏 ", ["count"], " 个会话"]
+      }
+    ]
+  ],
+  "703ff57acf5bf714": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 个保持可见"]
+      }
+    ]
+  ],
+  "83059c62347925fa": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["另有 ", ["count"], " 个待处理请求也会一并隐藏。"]
+      }
+    ]
+  ],
+  "e451d00920f58b68": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["将全部 ", ["count"], " 个项目稍后处理至 ", ["until"]]
+      }
+    ]
+  ],
+  "0c4c1463722bf38b": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["将 ", ["count"], " 个项目稍后处理至 ", ["until"]]
+      }
+    ]
   ],
   "604455a452e722e4": "保持显示",
   "257a53dca8539a36": "选择要隐藏的项目。确认后才会生效。",
   "c507c6635c6fc1e6": "选择匹配项",
   "7bcf58ed913f9fc2": "稍后显示时间",
-  "2dd09447b15c24bc": "将隐藏 1 个会话",
-  "f47099b81eb6d1e4": [
-    "将隐藏 ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " 个会话"
-  ],
   "9c7d09bd50b76565": "所有项目均保持显示",
-  "95db690cc84a23bc": "1 个保持显示",
-  "6da7eceb1b27ce44": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " 个保持显示"
-  ],
   "e86e0b7cee9484b4": "未选择",
-  "cf8ae1eb711f49c9": "还将隐藏 1 个待处理请求。",
-  "f18a5c3da52ce84d": [
-    "还将隐藏 ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " 个待处理请求。"
-  ],
   "b8de0d1e4aeffa17": "包括新会话。",
-  "ca5c390c687e18b3": "Project settings changed. Review your selection.",
+  "ca5c390c687e18b3": "项目设置已更改，请检查你的选择。",
   "c3849a6affac954a": "无法保存项目设置。",
-  "2ee7d1d2e1285323": ["Snooze ", ["_gt_1"]],
-  "3c1c68c75f0b28f1": "Runs continuing",
+  "485a4b1ca416a9b3": ["稍后处理 ", ["title"]],
+  "3c1c68c75f0b28f1": "运行继续中",
   "54ecfa06e8fa82bb": "暂时隐藏所选项目",
-  "20b5ba881f2a96be": "Choose a future time",
+  "20b5ba881f2a96be": "请选择一个未来的时间",
   "c77dbeb7f2fcc6ea": [
-    "Snooze until ",
+    "稍后处理至 ",
     {
       "i": 1,
       "v": "v"
     }
   ],
-  "5f89e259a87fb285": [
-    "隐藏 1 个项目至 ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "878619f254d8836a": [
-    "隐藏全部 ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " 个项目至 ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
-  "73800a4788b3ddb7": [
-    "隐藏 ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " 个项目至 ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
-  "2e72604f086cfa26": "Active runs",
-  "fc581c1b7981cb1d": "Last seen",
-  "35d848fd66382a79": "Snooze projects",
+  "51bfd309b74a2e34": "<1分钟",
+  "2e72604f086cfa26": "活跃运行",
+  "fc581c1b7981cb1d": "上次活跃",
+  "35d848fd66382a79": "稍后处理项目",
   "217613c7d4c7b3ab": [
-    "Snoozed until ",
+    "已稍后处理至 ",
     {
       "i": 1,
       "v": "v"
     }
   ],
-  "f510356291976f4f": "Undo",
-  "3a16e63273d7d383": "Projects",
-  "09c020d185037554": "Open threads",
-  "c5cd0e1682b54a26": "No visible projects in this selection.",
-  "7de6cc7b1fe0d9e6": "Threads",
-  "2543655df54b5176": "Active",
-  "d34263b6160d1ebb": "Requests",
-  "39b4070d872d2028": "Snooze",
-  "a19edfd5d4a6b98f": "Snoozed projects",
-  "b331747eaa1b01cd": "Restore now",
-  "084196d20ff3835b": "Quota pacing",
-  "7fe8f4fcf343f8b5": "No current quota data for this selection.",
+  "f510356291976f4f": "撤销",
+  "3a16e63273d7d383": "项目",
+  "09c020d185037554": "打开的会话",
+  "c5cd0e1682b54a26": "此选择下没有可见的项目。",
+  "7de6cc7b1fe0d9e6": "会话",
+  "2543655df54b5176": "活跃",
+  "d34263b6160d1ebb": "请求",
+  "39b4070d872d2028": "稍后处理",
+  "a19edfd5d4a6b98f": "已稍后处理的项目",
+  "b331747eaa1b01cd": "立即恢复",
+  "084196d20ff3835b": "配额节奏",
+  "7fe8f4fcf343f8b5": "此选择下暂无当前配额数据。",
   "006e3299244f11ec": "Pulse",
   "12931284c1939ba9": [
-    "Snooze ",
+    "稍后处理 ",
     {
       "i": 1,
       "v": "v"
@@ -19213,13 +19203,24 @@
   "80d58a3fd4e4212a": "项目",
   "de770505be25f1ff": "文件夹",
   "ada7b9a4d96959d2": "会话",
-  "204167c06dc9fb6e": "Status",
-  "e9f24a375252845b": "Age / wake",
-  "9053e179043d6fe4": "No threads match this view.",
-  "ffde7cc8a91bd16b": "open · settled hidden",
-  "3fe9728594a7340c": "Clear filters",
-  "9061c9db0c7c9863": "Rename group",
-  "1634e50a210ab224": "Dissolve group…",
+  "204167c06dc9fb6e": "状态",
+  "e9f24a375252845b": "时长 / 唤醒",
+  "9053e179043d6fe4": "没有符合此视图的会话。",
+  "fac95976691567d7": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " / ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " 进行中 · 已隐藏已搞定"
+  ],
+  "3fe9728594a7340c": "清除筛选",
+  "9061c9db0c7c9863": "重命名分组",
+  "1634e50a210ab224": "解散分组…",
   "3c0300c97b7abfeb": [
     {
       "i": 1,
@@ -19674,10 +19675,10 @@
   "19eb5d33bba23381": "MCP 网关已关闭，因此智能体不会使用这些登录信息。",
   "412211be51fc42c1": "MCP 网关已关闭。在实验功能中开启后即可在此使用登录信息。",
   "96a93da2b0cbb58c": "打开实验功能",
-  "cc61c0e08d01bcfe": "All",
-  "c88195614589a1da": "Returned",
-  "0308bab3285da649": "Snoozed",
-  "ec9be44af75f2bc1": "Quiet 3d+",
+  "cc61c0e08d01bcfe": "全部",
+  "c88195614589a1da": "已返回",
+  "0308bab3285da649": "稍后处理",
+  "ec9be44af75f2bc1": "静默 3 天以上",
   "1513719fec2eab1c": "已登录",
   "09699211838572a5": "需要登录",
   "4cfc9c05b5b568d7": "其他服务器",
@@ -19853,22 +19854,15 @@
   "f08f50f15e5fb4d4": "管理密钥",
   "a00f790f49e96b07": "未下载",
   "5d91deb6e6c5cb88": "就绪",
-  "dd0e66edfc365dd3": ["Select ", ["title"]],
-  "051c299faaea96d1": "Groups",
-  "e84c63c6805cf289": "Suggestions",
-  "fdc22880521bfd95": "No groups yet",
-  "feebbe2e9178197c": "quiet for 3+ days",
-  "645840fee9b1419b": "ungrouped",
-  "06cc09ad0ac1bb69": "Review quiet threads",
-  "4597c0280af42889": "awake",
-  "f9ccddccd46d9bed": "snoozed",
-  "395167cb0883650d": "project",
-  "8525817d3d68153e": "projects",
-  "0bc03c19af94b1b4": "Focus here",
-  "19f49d6dd1bd57a7": "All machines",
-  "7483f232124b73b2": "selected",
-  "9c32433780998dba": "Group…",
-  "4f113bb0bc732b3d": "Clear",
+  "dd0e66edfc365dd3": ["选择 ", ["title"]],
+  "051c299faaea96d1": "分组",
+  "e84c63c6805cf289": "建议",
+  "fdc22880521bfd95": "暂无分组",
+  "06cc09ad0ac1bb69": "检查静默会话",
+  "0bc03c19af94b1b4": "聚焦此处",
+  "19f49d6dd1bd57a7": "所有机器",
+  "9c32433780998dba": "分组…",
+  "4f113bb0bc732b3d": "清除",
   "d659486fcc3a2f0b": ["首次听写将使用 ", ["label"], "，音频会留在这台电脑上。"],
   "d72471303c3d1414": "识别",
   "c24ee4d1a8a1787a": "语音输入会使用此列表中排在最前且已连接的麦克风。",
@@ -20336,7 +20330,7 @@
   "5d79960ab601b701": "选择快捷键",
   "2fbd421139ce3c29": "后退",
   "c4828c33d09ed09c": "前进",
-  "86fb10c3c29624a0": "Dashboard",
+  "86fb10c3c29624a0": "仪表盘",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -20447,17 +20441,56 @@
     ]
   ],
   "5d951bbad16901a1": "已置顶",
-  "b1bde7ba0e1adb32": "Manage groups",
-  "2bbf0ffa4ce88acf": "Browse threads",
-  "a5c510be6394cee8": "All threads",
-  "536f22b18be19223": [["count"], " need you"],
-  "4c48c4eba49da3b2": "No requests",
-  "c6edb93c018fc296": "All open threads",
-  "9493d42e036ed159": "Find threads",
-  "9bfef7e9995d2dfe": "Find threads…",
-  "77b412babfa42110": "All machines",
-  "23fd5cfab259f5e1": "Select visible threads",
-  "0e9ffd524fc0f0ba": "Manage group",
+  "b1bde7ba0e1adb32": "管理分组",
+  "2bbf0ffa4ce88acf": "浏览会话",
+  "a5c510be6394cee8": "所有会话",
+  "eb61a3b5f74c6a29": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 个待你处理"]
+      }
+    ]
+  ],
+  "4c48c4eba49da3b2": "无请求",
+  "8a5a25a86386d49b": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 个已静默 3 天以上"]
+      }
+    ]
+  ],
+  "e8bee3cebd67cd0a": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 个未分组"]
+      }
+    ]
+  ],
+  "c6edb93c018fc296": "所有进行中的会话",
+  "669e7630bfebf498": [
+    ["awake"],
+    " 个活跃 · ",
+    ["snoozed"],
+    " 个稍后处理 · ",
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 个项目"]
+      }
+    ]
+  ],
+  "9493d42e036ed159": "查找会话",
+  "9bfef7e9995d2dfe": "查找会话…",
+  "77b412babfa42110": "所有机器",
+  "23fd5cfab259f5e1": "选择可见会话",
+  "0e9ffd524fc0f0ba": "管理分组",
   "c44f94c59e5d5430": [
     [
       "count",
@@ -20483,76 +20516,82 @@
   "9f20632581a1de90": "置顶",
   "fcd14f3717170dae": "取消置顶",
   "8e800a9dfe7f9487": "搞定",
-  "0a71cbf6e956724e": "View group",
-  "10702fec53746dce": "Syncing machines…",
-  "998a98e566ea871d": "There are no requests or reminders here.",
-  "cfadc17cd3ded991": "Approval",
-  "25971e402fcc1858": "Input",
-  "4d04bf9a6c45879e": "Guest",
-  "07d225dd405d3055": "Plan ready",
-  "1540d406b8621a27": "Rate limit",
-  "1168d0b54232a485": "Failed",
-  "3de97f48fc08fea5": "Woke",
-  "34ef403e58538506": "Unread",
-  "ff1728d6a7065373": "Working",
-  "5fa281c639117f55": "Starting",
-  "ee2e4562ff3c6874": "Waiting",
+  "0a71cbf6e956724e": "查看分组",
+  "10702fec53746dce": "正在同步机器…",
+  "998a98e566ea871d": "这里没有请求或提醒。",
+  "1a3cc706290a897b": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["正在等待 ", ["count"], " 个子智能体"]
+      }
+    ]
+  ],
+  "b52e57d0c56118a0": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["正在与 ", ["count"], " 个子智能体并行运行"]
+      }
+    ]
+  ],
+  "cfadc17cd3ded991": "审批",
+  "25971e402fcc1858": "待输入",
+  "4d04bf9a6c45879e": "访客",
+  "07d225dd405d3055": "方案就绪",
+  "1540d406b8621a27": "速率限制",
+  "1168d0b54232a485": "失败",
+  "3de97f48fc08fea5": "已唤醒",
+  "34ef403e58538506": "未读",
+  "ff1728d6a7065373": "工作中",
+  "5fa281c639117f55": "正在启动",
+  "ee2e4562ff3c6874": "等待中",
   "515da1d82d6d5f04": [
     {
       "i": 1,
       "v": "v"
     },
-    " is syncing"
+    " 正在同步"
   ],
-  "a7c1b05e02bf7f52": "Machine is syncing",
+  "a7c1b05e02bf7f52": "机器正在同步",
   "4230b4916e5e91f7": [
     {
       "i": 1,
       "v": "v"
     },
-    " is reconnecting"
+    " 正在重新连接"
   ],
-  "90682ae4a4c3d8d2": "Machine is reconnecting",
+  "90682ae4a4c3d8d2": "机器正在重新连接",
   "e416b1a64f13d74d": [
     {
       "i": 1,
       "v": "v"
     },
-    " disconnected while active"
+    " 在活跃时断开连接"
   ],
-  "1b3165c4b1a48045": "Machine disconnected while active",
-  "c69037861ee755c7": "Starting provider session",
-  "f354c59a1635ebbd": [
-    "Waiting on ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " subagents"
-  ],
-  "474bfe7b15ace9a9": "Waiting on delegated thread",
-  "8b4664c8e6851576": "Waiting on background work",
-  "84b163796d7a6547": "Running on linked machine",
-  "86cc50feda921950": [
-    "Active run with ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " subagents"
-  ],
-  "e87af7d5dc199626": "Active run",
-  "6d7ada707cae4c31": "Conflicts",
-  "4dd2dbf710ffe71b": "CI failed",
+  "1b3165c4b1a48045": "机器在活跃时断开连接",
+  "c69037861ee755c7": "正在启动提供方会话",
+  "474bfe7b15ace9a9": "正在等待委派会话",
+  "8b4664c8e6851576": "正在等待后台任务",
+  "84b163796d7a6547": "正在已关联机器上运行",
+  "e87af7d5dc199626": "活跃运行",
+  "6d7ada707cae4c31": "存在冲突",
+  "4dd2dbf710ffe71b": "CI 失败",
   "dd46b84dfd8849bd": "恢复会话",
   "5c3e33c17a1c7cf2": "唤醒",
-  "61b7c5b1e0c1c575": [
-    "Settle ",
-    ["count"],
-    " selected threads? You can undo each settled thread using its notice."
+  "2fc9c2d40c2a4ec2": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["确认收尾所选的 ", ["count"], " 个会话？你可以在通知中逐个撤销已搞定的会话。"]
+      }
+    ]
   ],
-  "f66c599a3a43168f": "These threads changed. Review the selection and try again.",
-  "8cfd1cdbc773df82": "Running now",
+  "f66c599a3a43168f": "这些会话已发生变化。请检查所选项后再试。",
+  "8cfd1cdbc773df82": "正在运行",
   "f8fec76a8dea38d4": "未发送的草稿",
   "b0b811c800c8af57": "取消置顶会话",
   "4851fe12e61ec84b": "忽略已唤醒通知",
@@ -21161,37 +21200,59 @@
     ]
   ],
   "19ace67a44293eba": "用量",
-  "aed763efb0a6d555": "New thread",
+  "aed763efb0a6d555": "新建会话",
   "68ed5255df1ea299": [
+    "剩余 ",
     ["remaining"],
-    "% left, ",
+    "%，窗口时间剩余 ",
     ["timeLeft"],
-    "% of window left (tick = even pace). Resets in ",
+    "%（刻度 = 匀速消耗）。",
     ["resetText"],
-    "."
+    "后重置。"
   ],
   "cb4d00e0cf161329": [
+    "剩余 ",
     ["remaining"],
-    "% left, ",
+    "%，窗口时间剩余 ",
     ["timeLeft"],
-    "% of window left (tick = even pace)."
+    "%（刻度 = 匀速消耗）。"
   ],
-  "c197f5cbd809375c": [["remaining"], "% left. Resets in ", ["resetText"], "."],
-  "f97dad6ec0b2b26a": [["remaining"], "% left."],
-  "7cc717a224ab1087": "Burn now",
-  "95c5ecfa716e1b78": "Headroom",
-  "844bcaadbf7e217f": "On pace",
-  "fb5000ed15a69129": "Session tight",
-  "1a39885e2992efb1": "Conserve",
+  "c197f5cbd809375c": ["剩余 ", ["remaining"], "%。", ["resetText"], "后重置。"],
+  "f97dad6ec0b2b26a": ["剩余 ", ["remaining"], "%。"],
+  "6360182eb38342ef": [["points"], " 个百分点"],
+  "4bcb32d7f4baeba5": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["可用重置 ", ["count"], " 次"]
+      }
+    ]
+  ],
+  "e5cbcabcad082ef3": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 次 5 小时重置"]
+      }
+    ]
+  ],
+  "7cc717a224ab1087": "抓紧使用",
+  "95c5ecfa716e1b78": "余量充足",
+  "844bcaadbf7e217f": "节奏正常",
+  "fb5000ed15a69129": "会话吃紧",
+  "1a39885e2992efb1": "节省用量",
   "3ef5c308620f2dd2": [
+    "剩余 ",
     {
       "i": 1,
       "v": "v"
     },
-    "% left"
+    "%"
   ],
   "f769de84d1b1107c": [
-    "5h ",
+    "5小时 ",
     {
       "i": 1,
       "v": "v"
@@ -21203,46 +21264,29 @@
     }
   ],
   "3124ea443f4c3b8e": [
-    "5h ",
+    "5小时 剩余 ",
     {
       "i": 1,
       "v": "v"
     },
-    "% left"
+    "%"
   ],
   "cc457596ac53bd2b": [
-    "Resets in ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "14d2e509cf29d8e0": "1 reset available",
-  "e3b4fd2cb60bb3bd": [
     {
       "i": 1,
       "v": "v"
     },
-    " resets available"
+    "后重置"
   ],
   "93a449fd1c71ffd9": [
-    "exp. ",
+    "到期 ",
     {
       "i": 1,
       "v": "v"
     }
   ],
-  "3f844152e894f286": "1 5h reset",
-  "0030f9ce9c3e08b5": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " 5h resets"
-  ],
-  "454eb6336c12b2ba": [
-    "Best headroom:",
-    " ",
+  "0d3f64181c366f27": [
+    "余量最佳：",
     {
       "t": "strong",
       "i": 1,
@@ -21251,54 +21295,53 @@
         "v": "v"
       }
     },
-    " ",
-    "(",
+    "（剩余 ",
     {
       "i": 3,
       "v": "v"
     },
-    "% left · 1 reset expires in",
-    " ",
+    "% · ",
     {
+      "t": "Plural",
       "i": 4,
-      "v": "v"
-    },
-    ")"
-  ],
-  "31a641bcaf3b97a0": [
-    "Best headroom:",
-    " ",
-    {
-      "t": "strong",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
+      "d": {
+        "b": {
+          "one": {
+            "t": "C5",
+            "i": 5,
+            "c": [
+              {
+                "i": 6,
+                "v": "v"
+              },
+              " 次重置将于 ",
+              {
+                "i": 7,
+                "v": "v"
+              },
+              " 后过期"
+            ]
+          },
+          "other": [
+            {
+              "i": 5,
+              "v": "v"
+            },
+            " 次重置，下次将于 ",
+            {
+              "i": 6,
+              "v": "v"
+            },
+            " 后过期"
+          ]
+        },
+        "t": "p"
       }
     },
-    " ",
-    "(",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    "% left ·",
-    " ",
-    {
-      "i": 4,
-      "v": "v"
-    },
-    " resets, next expires in",
-    " ",
-    {
-      "i": 5,
-      "v": "v"
-    },
-    ")"
+    "）"
   ],
   "8192b0bfc1dcfe54": [
-    "Best headroom:",
-    " ",
+    "余量最佳：",
     {
       "t": "strong",
       "i": 1,
@@ -21307,27 +21350,25 @@
         "v": "v"
       }
     },
-    " ",
-    "(",
+    "（剩余 ",
     {
       "i": 3,
       "v": "v"
     },
-    "% left, resets in ",
+    "%，",
     {
       "i": 4,
       "v": "v"
     },
-    ", +",
+    "后重置，比匀速多留 +",
     {
       "i": 5,
       "v": "v"
     },
-    "% under pace)"
+    "%）"
   ],
   "8ce19808a8a7b290": [
-    "Best headroom:",
-    " ",
+    "余量最佳：",
     {
       "t": "strong",
       "i": 1,
@@ -21336,28 +21377,30 @@
         "v": "v"
       }
     },
-    " ",
-    "(",
+    "（剩余 ",
     {
       "i": 3,
       "v": "v"
     },
-    "% left)"
+    "%）"
   ],
-  "06de1f6f47bd8fa3": "All provider windows are on pace or tight.",
-  "a7c04585baa846e9": "All limits",
-  "e97775356c7b6491": "Open daily usage and provider limits",
-  "41f63ee61c77fd3e": [
-    "Today's spend and tokens reported by ",
-    ["reporting"],
-    " of ",
-    ["total"],
-    " machines"
+  "06de1f6f47bd8fa3": "所有提供方配额窗口均处于正常或吃紧状态。",
+  "a7c04585baa846e9": "所有限额",
+  "e97775356c7b6491": "打开每日用量与提供方限额",
+  "41f63ee61c77fd3e": ["由 ", ["reporting"], " / ", ["total"], " 台机器上报的今日费用与 token"],
+  "32d87fd3fb96dca0": "已连接机器的今日费用与 token",
+  "ca4c9a2f87404e30": "机器",
+  "353bf903a51595ac": [
+    [
+      "total",
+      "plural",
+      {
+        "other": [["reporting"], "/", ["total"], " 台机器"]
+      }
+    ]
   ],
-  "32d87fd3fb96dca0": "Today's spend and tokens across connected machines",
-  "ca4c9a2f87404e30": "Machines",
-  "a65ad03dda72be9a": "All",
-  "0eab238e81bbea44": "Reconnecting",
+  "a65ad03dda72be9a": "全部",
+  "0eab238e81bbea44": "正在重新连接",
   "735721dc1728e03f": [
     "API 估算不包括 ",
     {
@@ -21595,13 +21638,70 @@
   "5d8d278ff828102d": "全部工作流",
   "3b0f1659172107e4": "所有类型",
   "33f61ceb98a7f91d": "最早在前",
-  "9e1c076f1b763ad3": "Across your connected machines",
-  "c838af3c8d0b28ae": "Focused on",
-  "c7c8f2165b78eeea": "open",
-  "69cb254962a61acc": "requests outside focus",
-  "e31e743cd1867768": "Exit focus",
-  "9e06624808b38023": "Thread groups are off on some machines",
-  "bed981c6b2b995c9": "Enable Thread groups in Labs for each machine you want to organize. Its agents can also read and change groups. You choose whether to enable it.",
+  "9e1c076f1b763ad3": "覆盖你所有已连接的机器",
+  "e27144b6f0ba02bc": [
+    "已聚焦 ",
+    {
+      "t": "strong",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " · ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " / ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    " 进行中 · ",
+    {
+      "t": "Plural",
+      "i": 5,
+      "d": {
+        "b": {
+          "one": {
+            "t": "C6",
+            "i": 6,
+            "c": [
+              "聚焦外有 ",
+              {
+                "i": 7,
+                "v": "v"
+              },
+              " 个请求"
+            ]
+          },
+          "other": [
+            "聚焦外有 ",
+            {
+              "i": 6,
+              "v": "v"
+            },
+            " 个请求"
+          ]
+        },
+        "t": "p"
+      }
+    }
+  ],
+  "e31e743cd1867768": "退出聚焦",
+  "9e06624808b38023": "部分机器尚未开启会话分组",
+  "bed981c6b2b995c9": "请在每台需要整理的机器的 Labs 中启用“会话分组”。启用后，该机器上的智能体也可以读取和修改分组。是否启用完全由你决定。",
+  "d95855c349d15cb6": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 个会话"]
+      }
+    ]
+  ],
   "fafb84c35e1cd95d": "最新在前",
   "5609160185fd6322": [
     {
@@ -21677,7 +21777,7 @@
   "b64bad46b0393fcc": "阅读运行",
   "8779da9f65deb1b4": "筛选",
   "115c69de3202f664": "打开",
-  "748bdfca24e20ff4": "Same checkout",
+  "748bdfca24e20ff4": "同一工作副本",
   "a7cada74ffde72c4": [
     [
       "count",
@@ -21902,7 +22002,14 @@
   "9c9a6ea7c8960867": "Core",
   "fbcc2fc5d296ba52": "配额不可用",
   "788d544da2df7d62": "打开 Core 会话文件",
-  "001af5bddeade11f": "导入本地暂缓规则",
+  "a73bf41c1bb5afd8": [
+    "导入本地稍后处理（",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "）"
+  ],
   "540ff88d23be5034": [["title"], " 的摘要"],
   "6db6491ad27026c9": "目标",
   "59f7e2c223e4535e": "进度",

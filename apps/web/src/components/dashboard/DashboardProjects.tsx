@@ -2,6 +2,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { partitionThreadList } from "@t3tools/client-runtime/state/thread-list";
 import type { EnvironmentId } from "@t3tools/contracts";
+import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { Link } from "@tanstack/react-router";
 import { T, Var, useGT, useLocale } from "gt-react";
 import { FolderIcon, MoonIcon, ArrowRightIcon } from "lucide-react";
@@ -13,6 +14,7 @@ import { pulseChoice } from "./core/pulse";
 import { SummaryRow } from "./core/ThreadSummary";
 import { useEffectiveRules, useSnoozeGroups } from "./useProjectRules";
 import { ProjectSnoozeEditor } from "./ProjectSnoozeEditor";
+import { useClientSettings } from "../../hooks/useSettings";
 import type { EnvironmentPresentation } from "../../state/environments";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { Button } from "../ui/button";
@@ -47,12 +49,13 @@ function totals(members: readonly Member[]) {
   };
 }
 
-function formatTime(ms: number, locale: string) {
+function formatTime(ms: number, locale: string, timestampFormat: TimestampFormat) {
   return new Intl.DateTimeFormat(locale, {
     month: "short",
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    ...(timestampFormat === "locale" ? {} : { hour12: timestampFormat === "12-hour" }),
   }).format(ms);
 }
 
@@ -88,6 +91,7 @@ export function DashboardProjects({
   const groups = useSnoozeGroups();
   const locale = useLocale();
   const gt = useGT();
+  const timestampFormat = useClientSettings((s) => s.timestampFormat);
   const snoozes = useEffectiveRules();
   const core = useCore();
   const revision = core.projects?.revision;
@@ -283,7 +287,7 @@ export function DashboardProjects({
         <div role="status" className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span>
             <T>
-              Snoozed until <Var>{formatTime(undo.end, locale)}</Var>
+              Snoozed until <Var>{formatTime(undo.end, locale, timestampFormat)}</Var>
             </T>
           </span>
           <Button
@@ -338,7 +342,7 @@ export function DashboardProjects({
                   variant="ghost"
                   disabled={locked}
                   aria-expanded={edit?.group === row.id}
-                  aria-label={gt`Snooze ${row.title}`}
+                  aria-label={gt`Snooze ${{ title: row.title }}`}
                   onClick={() =>
                     setEdit(
                       edit?.group === row.id ? null : { group: row.id, before: snoozes, revision },
@@ -372,7 +376,7 @@ export function DashboardProjects({
                   <div className="min-w-0">
                     <p className="truncate">{row.title}</p>
                     <p className="text-muted-foreground">
-                      {row.until ? formatTime(row.until, locale) : null}
+                      {row.until ? formatTime(row.until, locale, timestampFormat) : null}
                     </p>
                   </div>
                   <Button

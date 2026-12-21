@@ -1,7 +1,7 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { resolveEnvironmentMachineKind } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
-import { T, Var } from "gt-react";
+import { T, Var, part, plural, useGT, useMessages } from "gt-react";
 import { ClockIcon, GitBranchIcon, LayersIcon, TriangleAlertIcon } from "lucide-react";
 
 import type { EnvironmentPresentation } from "../../state/environments";
@@ -84,6 +84,7 @@ function RunningStageText({
   readonly item: DashboardRunningItem;
   readonly environmentLabel: string | null;
 }) {
+  const gt = useGT();
   const subagentCount = item.thread.runningSubagentCount ?? 0;
   if (!item.isLive) {
     if (item.connectionLabel === "syncing" || item.connectionLabel === "connecting") {
@@ -116,11 +117,13 @@ function RunningStageText({
     case "starting":
       return <T>Starting provider session</T>;
     case "waiting_subagents":
-      return (
-        <T>
-          Waiting on <Var>{subagentCount}</Var> subagents
-        </T>
-      );
+      return gt`${plural(
+        { count: subagentCount },
+        {
+          one: part`Waiting on ${{ count: subagentCount }} subagent`,
+          other: part`Waiting on ${{ count: subagentCount }} subagents`,
+        },
+      )}`;
     case "waiting_thread":
       return <T>Waiting on delegated thread</T>;
     case "waiting_background":
@@ -129,9 +132,13 @@ function RunningStageText({
       return <T>Running on linked machine</T>;
     case "working":
       return subagentCount > 0 ? (
-        <T>
-          Active run with <Var>{subagentCount}</Var> subagents
-        </T>
+        gt`${plural(
+          { count: subagentCount },
+          {
+            one: part`Active run with ${{ count: subagentCount }} subagent`,
+            other: part`Active run with ${{ count: subagentCount }} subagents`,
+          },
+        )}`
       ) : (
         <T>Active run</T>
       );
@@ -229,8 +236,9 @@ export function RunningCard({
   readonly showEnvironment: boolean;
   readonly nowMs: number;
 }) {
+  const m = useMessages();
   const threadRef = scopeThreadRef(item.thread.environmentId, item.thread.id);
-  const elapsed = formatCompactDuration(item.startedAt, nowMs);
+  const elapsed = formatCompactDuration(item.startedAt, nowMs, m);
   const modelLabel = item.thread.modelSelection?.model ?? null;
   const subagentCount = item.thread.runningSubagentCount ?? 0;
 
